@@ -31,11 +31,12 @@ ShellRoot {
         Brightness;
         SpecialApps; // Registers its IPC handler
         Fcitx; // Registers its IPC handler
-        Monitors; // Restores saved output layouts on start and hotplug
         Weather.reload();
 
         if (GlobalConfig.utilities.vpn.enabled)
             VPN;
+        if (Compositor.isHyprland || Compositor.isNiri)
+            Monitors; // Restores saved output layouts on start and hotplug
     }
 
     FontLoader {
