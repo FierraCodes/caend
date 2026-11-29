@@ -345,8 +345,9 @@ Scope {
 
                     // Several admins can approve, so show who the password is for and let you switch
                     TextButton {
-                        readonly property var ids: root.agent?.flow?.identities ?? []
-                        readonly property var current: root.agent?.flow?.selectedIdentity ?? null
+                        readonly property var flow: root.agent?.flow ?? null // var: qmllint can't see polkit's Identity type
+                        readonly property var ids: flow?.identities ?? []
+                        readonly property var current: flow?.selectedIdentity ?? null
 
                         Layout.alignment: Qt.AlignLeft
                         visible: !root.sudoMode && ids.length > 1
@@ -372,7 +373,7 @@ Scope {
                         Layout.fillWidth: true
                         focus: true
                         enabled: root.sudoMode ? root.sudoFifo !== "" : !root.waiting && !root.queued
-                        placeholderText: (root.sudoMode ? root.sudoPrompt : root.agent?.flow?.inputPrompt ?? "").trim().replace(/:$/, "") || Tr.tr("Password")
+                        placeholderText: String(root.sudoMode ? root.sudoPrompt : root.agent?.flow?.inputPrompt ?? "").trim().replace(/:$/, "") || Tr.tr("Password")
                         echoMode: masked ? TextInput.Password : TextInput.Normal
                         // Masked input is drawn as end4-style shapes, so hide the real dots and cursor
                         color: masked ? "transparent" : Colours.palette.m3onSurface

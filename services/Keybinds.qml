@@ -12,12 +12,12 @@ Singleton {
     id: root
 
     // Hyprland modmask bits; Niri binds are mapped onto the same ones
-    readonly property QtObject mod: QtObject {
-        readonly property int shift: 1
-        readonly property int ctrl: 4
-        readonly property int alt: 8
-        readonly property int superKey: 64
-    }
+    readonly property var mod: ({
+            shift: 1,
+            ctrl: 4,
+            alt: 8,
+            superKey: 64
+        })
 
     readonly property var binds: Compositor.isHyprland ? fromHypr(Hypr.extras.binds) : Compositor.isNiri ? fromNiri(niriConfig.text()) : []
 
