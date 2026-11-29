@@ -7,6 +7,7 @@ import Quickshell.Io
 import Caelestia
 import Caelestia.Config
 import Caelestia.I18n
+import qs.services
 
 // Compositor-neutral front for the shell. Hyprland state comes from `Hypr`;
 // Niri state is kept up to date from one long-lived `niri msg -j event-stream`

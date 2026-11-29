@@ -35,6 +35,8 @@ ShellRoot {
 
         if (GlobalConfig.utilities.vpn.enabled)
             VPN;
+        if (Compositor.isHyprland || Compositor.isNiri)
+            Monitors; // Restores saved output layouts on start and hotplug
     }
 
     FontLoader {
