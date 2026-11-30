@@ -6,8 +6,8 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("gnome-keyring-daemon --start --components=secrets")
     hl.exec_cmd("/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1")
 
-    -- Folders opened via xdg-open (browser downloads, portals) go to Dolphin
-    hl.exec_cmd("xdg-mime default org.kde.dolphin.desktop inode/directory")
+    -- Folders opened via xdg-open (browser downloads, portals) go to Dolphin, unless the user picked a handler
+    hl.exec_cmd("[ -n \"$(xdg-mime query default inode/directory)\" ] || xdg-mime default org.kde.dolphin.desktop inode/directory")
 
     -- Clipboard history
     hl.exec_cmd("wl-paste --type text --watch cliphist store")
