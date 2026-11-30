@@ -95,6 +95,8 @@ Dependencies:
 - [`qt6-m3shapes-git`](https://github.com/soramanew/m3shapes)
 - [`swappy`](https://github.com/jtheoof/swappy)
 - [`wf-recorder`](https://github.com/ammen99/wf-recorder) (screen recording)
+- [`dolphin`](https://apps.kde.org/dolphin) (default file manager)
+- `archlinux-xdg-menu` (lets Dolphin find apps for "Open with" outside Plasma)
 - [`fish`](https://github.com/fish-shell/fish-shell)
 - [`bash`](https://www.gnu.org/software/bash)
 
@@ -506,7 +508,7 @@ For example, to automatically hide the bar on the monitor named `DP-1`:
             "terminal": ["foot"],
             "audio": ["pwvucontrol"],
             "playback": ["mpv"],
-            "explorer": ["thunar"]
+            "explorer": ["dolphin"]
         },
         "idle": {
             "lockBeforeSleep": true,
