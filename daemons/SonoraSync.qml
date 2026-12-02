@@ -16,41 +16,51 @@ Scope {
     function build(text: string): string {
         const c = JSON.parse(text).colours;
         const h = (name, alpha) => `#${c[name]}${alpha ?? ""}`;
+        // `base` with `amount` of `tint` mixed in, so surfaces carry the scheme's hue
+        const mix = (base, tint, amount) => {
+            const ch = (s, i) => parseInt(s.slice(i, i + 2), 16);
+            const out = [0, 2, 4].map(i => Math.round(ch(c[base], i) * (1 - amount) + ch(c[tint], i) * amount));
+            return `#${out.map(v => v.toString(16).padStart(2, "0")).join("")}`;
+        };
         return JSON.stringify({
             name: "caend",
             author: "caend",
             version: 1,
             theme: {
-                background: h("surface"),
+                background: mix("surface", "tertiary_paletteKeyColor", 0.1),
                 foreground: h("onSurface"),
-                border: h("outlineVariant", "66"),
-                muted: h("surfaceContainerHighest"),
+                border: h("outlineVariant", "99"),
+                muted: h("secondaryContainer"),
                 overlay: h("scrim", "8c"),
                 overlay_foreground: h("onSurface"),
                 muted_foreground: h("onSurfaceVariant"),
-                secondary: h("surfaceContainerHigh"),
-                secondary_hover: h("surfaceContainerHighest", "b3"),
-                secondary_active: h("outlineVariant", "66"),
+                secondary: h("secondaryContainer"),
+                secondary_hover: h("primaryContainer", "b3"),
+                secondary_active: h("primaryContainer"),
                 primary: h("primary"),
                 primary_foreground: h("onPrimary"),
-                primary_hover: h("primary", "b3"),
+                primary_hover: h("primary", "cc"),
                 danger: h("error"),
                 danger_foreground: h("onError"),
-                danger_hover: h("error", "b3"),
-                popover: h("surfaceContainer"),
+                danger_hover: h("error", "cc"),
+                popover: mix("surfaceContainerHigh", "primary", 0.08),
                 popover_foreground: h("onSurface"),
                 progress_bar: h("primary"),
-                selection: h("primary"),
-                sidebar: h("surfaceContainerLow"),
-                sidebar_accent: h("secondaryContainer"),
-                sidebar_border: h("surfaceContainer"),
-                title_bar_border: h("surfaceContainer"),
-                table_head: h("surfaceContainerLow", "e6"),
-                table_head_foreground: h("outline"),
-                table_row_border: h("surfaceContainer", "b3"),
-                table_hover: h("surfaceContainerHighest", "66"),
-                table_active: h("primary", "33"),
-                table_active_border: h("primary")
+                selection: h("tertiary"),
+                sidebar: mix("surfaceContainer", "primary", 0.08),
+                sidebar_accent: h("primaryContainer"),
+                sidebar_border: h("outlineVariant", "66"),
+                title_bar_border: h("outlineVariant", "66"),
+                table_head: `${mix("surfaceContainer", "primary", 0.08)}e6`,
+                table_head_foreground: h("tertiary"),
+                table_row_border: h("outlineVariant", "66"),
+                table_hover: h("secondaryContainer", "99"),
+                table_active: h("primaryContainer"),
+                table_active_border: h("primary"),
+                status_error: h("error"),
+                status_success: h("success"),
+                status_warning: h("tertiary"),
+                status_info: h("secondary")
             }
         }, null, 2);
     }
