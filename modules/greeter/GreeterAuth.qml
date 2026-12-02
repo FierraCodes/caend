@@ -33,6 +33,7 @@ Scope {
     property list<var> users: []
     property list<var> sessions: []
     property int userIndex
+    property bool userPicked // a manual pick beats the defaults when the session scan finishes later
     property int sessionIndex
     readonly property var user: users[userIndex] ?? null
     readonly property var session: sessions[sessionIndex] ?? null
@@ -123,6 +124,7 @@ Scope {
         if (index === userIndex)
             return;
         userIndex = index;
+        userPicked = true;
         saveLast();
         resetSession();
     }
@@ -154,7 +156,8 @@ Scope {
             return;
         const [lastUser, lastSession] = lastFile.text().split("\n");
         const u = users.findIndex(x => x.name === (lastUser || syncedUserFile.text().trim()));
-        userIndex = Math.max(0, u);
+        if (!userPicked)
+            userIndex = Math.max(0, u);
         // Prefer the last session, then a uwsm-managed Hyprland, then any Hyprland
         let s = sessions.findIndex(x => x.id === lastSession);
         if (s < 0)

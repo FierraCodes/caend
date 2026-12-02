@@ -42,6 +42,8 @@ StyledWindow {
 
             // User picker: a dropdown of the accounts (even a lone one, so it's clear who logs in)
             SplitButton {
+                id: userPicker
+
                 Layout.alignment: Qt.AlignHCenter
                 visible: root.auth.users.length > 0
 
@@ -50,6 +52,15 @@ StyledWindow {
                 menu.onItemSelected: item => root.auth.selectUser((item as UserItem).index)
                 menuItems: userList.instances
                 stateLayer.disabled: true
+
+                // Menu writes `active` on a click, replacing the binding above; follow later index changes too
+                Connections {
+                    function onUserIndexChanged(): void {
+                        userPicker.active = userPicker.menuItems[root.auth.userIndex] ?? null;
+                    }
+
+                    target: root.auth
+                }
 
                 Variants {
                     id: userList
