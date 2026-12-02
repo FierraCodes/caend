@@ -1,27 +1,31 @@
-#!/usr/bin/env bash
+#!/bin/bash -p
 # sudo askpass helper (SUDO_ASKPASS): asks for the password in caend's polkit dialog.
 # Prints the password on stdout for sudo; exits 1 when cancelled.
 # Falls back to the terminal when the shell is not running (e.g. a TTY or SSH session).
 set -u
 
-# --face <pid>: run in the background by caend's sudo (assets/bin/sudo), with its PID, when /etc/pam.d/sudo has Howdy.
+# --face <parent> [<pid>]: run in the background by caend's sudo (assets/bin/sudo) when /etc/pam.d/sudo has Howdy.
+# <pid> is that script, which then execs the real sudo; without it (older caend), sudo is the newest sudo child of <parent>.
 # Howdy runs inside sudo before any password prompt, so watch that sudo and drive the dialog's scan:
 # the command starting means the face (or password) passed, a caend-askpass child means Howdy gave up.
 if [ "${1:-}" = --face ]; then
     exec 2>/dev/null # Runs behind the user's prompt, so keep it quiet
     ipc() { qs -c caelestia ipc call sudo "$@" >/dev/null; }
-    # caend's sudo writes sudo's exit status here, for sudos that finish between two polls.
-    # Keyed by this watcher's PID, since back-to-back sudos can overlap
-    result="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/caend-askpass-face-$$"
+    # Ctrl+C, a closed terminal or a kill of the job reach this too (same process group as sudo):
+    # sudo was interrupted, so no success tick, but keep going to send done and not leave the scan up
+    interrupted=0
+    trap 'interrupted=1' INT HUP TERM
     sudo_pid=
     for _ in 1 2 3 4 5 6 7 8 9 10; do
-        sudo_pid=$(pgrep -n -x -P "${2:?}" sudo) && break
+        if [ -n "${3:-}" ]; then
+            # Not before the exec, or the command shown would be this script's
+            [ "$(cat "/proc/$3/comm" 2>/dev/null)" = sudo ] && sudo_pid=$3 && break
+        else
+            sudo_pid=$(pgrep -n -x -P "${2:?}" sudo) && break
+        fi
         sleep 0.05
     done
     [ -n "$sudo_pid" ] || exit 0
-    command=$(tr '\0' ' ' <"/proc/$sudo_pid/cmdline" 2>/dev/null)
-    command=${command% }
-    command=${command/#*sudo -A /sudo }
 
     # shortcut: polls sudo's children every 0.05s while it lives (max ~5.5 min); sudo has no event to wait on
     shown=0 asked=0 ticks=0
@@ -38,21 +42,20 @@ if [ "${1:-}" = --face ]; then
         # Show the scan as soon as Howdy's matcher runs (a quick match can beat any delay), or once sudo
         # lingers; a cached sudo timestamp starts the command at once and never gets here
         if [ "$shown" = 0 ] && [ "$asked" = 0 ] && { grep -qE 'lib/(security/)?howdy/' <<<"$kids" || [ "$ticks" -ge 6 ]; }; then
-            ipc scan "$command"
+            # Read here, not at start: until caend's sudo execs the real one, this PID is still the script
+            command=$(tr '\0' ' ' <"/proc/$sudo_pid/cmdline" 2>/dev/null)
+            command=${command% }
+            ipc scan "${command/#*sudo -A /sudo }"
             shown=1
         fi
         sleep 0.05
         ticks=$((ticks + 1))
     done
-    if [ "$shown" = 1 ] && [ "$asked" = 0 ] && [ ! -d "/proc/$sudo_pid" ]; then
-        for _ in 1 2 3 4 5 6 7 8 9 10; do
-            [ -s "$result" ] && break
-            sleep 0.05
-        done
-        # sudo exits 1 when authentication fails or is interrupted
-        [ -s "$result" ] && [ "$(cat "$result")" != 1 ] && ipc faceOk
+    # sudo ended between two polls without asking for a password: Howdy matched and a quick command
+    # (e.g. sudo true) already ran, unless sudo was interrupted during the scan
+    if [ "$shown" = 1 ] && [ "$asked" = 0 ] && [ "$interrupted" = 0 ] && [ ! -d "/proc/$sudo_pid" ]; then
+        ipc faceOk
     fi
-    rm -f "$result"
     [ "$shown" = 1 ] && ipc done
     exit 0
 fi
