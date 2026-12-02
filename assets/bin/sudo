@@ -44,16 +44,13 @@ for a in "$@"; do
     esac
 done
 
-# Howdy in sudo's PAM stack runs before the dialog exists, so the helper shows its scan from outside.
-# It looks for sudo among this script's children, so sudo can't replace it here.
-# shortcut: a signal sent to this script's PID alone (kill, timeout) doesn't reach sudo; forward it if a caller needs that
-grep -qE '^\s*auth\s.*pam_(howdy|visage)\.so' /etc/pam.d/sudo 2>/dev/null || exec "$real" -A "$@"
-# Not on the caller's stdin/stdout, or $(sudo ...) and pipes would wait for the watcher to exit
-"$SUDO_ASKPASS" --face $$ </dev/null >/dev/null 2>&1 &
-watcher=$!
-"$real" -A "$@"
-status=$?
-# Tells the watcher how a quick sudo ended, so it can show the success tick. Only while it still
-# waits, or the file would be left behind (e.g. a cached sudo it already saw)
-kill -0 "$watcher" 2>/dev/null && echo "$status" >"${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/caend-askpass-face-$watcher"
-exit "$status"
+# Howdy in sudo's PAM stack runs before the dialog exists, so the helper shows its scan from outside,
+# watching this PID, which the exec below turns into sudo. sudo keeps this PID, so signals, exit status and
+# job control are exactly sudo's. The helper is double-forked (not sudo's child), kept off the caller's
+# stdin/stdout so $(sudo ...) and pipes don't wait for it, and gets Ctrl+C back (async jobs ignore SIGINT)
+grep -qE '^\s*auth\s.*pam_(howdy|visage)\.so' /etc/pam.d/sudo 2>/dev/null &&
+    ( (
+        trap - INT
+        exec "$SUDO_ASKPASS" --face $$ </dev/null >/dev/null 2>&1
+    ) & )
+exec "$real" -A "$@"
