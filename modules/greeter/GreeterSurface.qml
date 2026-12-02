@@ -27,6 +27,40 @@ StyledWindow {
     // Lay the lock's center out at full size; the card is scaled down as a whole to fit short screens instead,
     // since shrinking the center's width alone clips the password placeholder
     readonly property real centerScale: 1
+    // Shown by the lock's Center between the picture and the password field
+    readonly property Component userPicker: Component {
+        ColumnLayout {
+            spacing: 0
+
+            StyledText {
+                Layout.alignment: Qt.AlignHCenter
+                visible: root.auth.users.length === 0
+                text: Tr.tr("No users")
+                color: Colours.palette.m3onSurface
+                font: Tokens.font.title.builders.large.weight(Font.DemiBold).build()
+            }
+
+            // User picker: a dropdown of the accounts (even a lone one, so it's clear who logs in)
+            SplitButton {
+                Layout.alignment: Qt.AlignHCenter
+                visible: root.auth.users.length > 0
+
+                type: SplitButton.Tonal
+                active: menuItems[root.auth.userIndex] ?? null
+                menu.onItemSelected: item => root.auth.selectUser((item as UserItem).index)
+                menuItems: userList.instances
+                stateLayer.disabled: true
+
+                Variants {
+                    id: userList
+
+                    model: root.auth.users
+
+                    UserItem {}
+                }
+            }
+        }
+    }
 
     name: "greeter"
     anchors.top: true
@@ -67,8 +101,7 @@ StyledWindow {
         color: Colours.tPalette.m3surface
         radius: Tokens.rounding.extraLarge * 1.5
         opacity: root.auth.launching ? 0 : 1
-        // Same share of the screen everywhere: full size from 1440px tall down, never over 75% of the height
-        scale: Math.min(1, root.height / 1440, root.height * 0.75 / implicitHeight) * (root.auth.launching ? 0.8 : 1)
+        scale: Math.min(1, root.height * 0.85 / implicitHeight) * (root.auth.launching ? 0.8 : 1)
 
         layer.enabled: true
         layer.effect: MultiEffect {
@@ -98,34 +131,6 @@ StyledWindow {
             Center {
                 Layout.fillHeight: false
                 lock: root
-            }
-
-            StyledText {
-                Layout.alignment: Qt.AlignHCenter
-                visible: root.auth.users.length === 0
-                text: Tr.tr("No users")
-                color: Colours.palette.m3onSurface
-                font: Tokens.font.title.builders.large.weight(Font.DemiBold).build()
-            }
-
-            // User picker: a dropdown of the accounts (even a lone one, so it's clear who logs in)
-            SplitButton {
-                Layout.alignment: Qt.AlignHCenter
-                visible: root.auth.users.length > 0
-
-                type: SplitButton.Tonal
-                active: menuItems[root.auth.userIndex] ?? null
-                menu.onItemSelected: item => root.auth.selectUser((item as UserItem).index)
-                menuItems: userList.instances
-                stateLayer.disabled: true
-
-                Variants {
-                    id: userList
-
-                    model: root.auth.users
-
-                    UserItem {}
-                }
             }
 
             RowLayout {

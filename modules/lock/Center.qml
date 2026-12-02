@@ -40,6 +40,14 @@ ColumnLayout {
         centerWidth: root.centerWidth
     }
 
+    // The greeter's user picker (the lock has none)
+    Loader {
+        Layout.alignment: Qt.AlignHCenter
+        active: !!root.lock.userPicker
+        visible: active
+        sourceComponent: root.lock.userPicker ?? null
+    }
+
     PasswordInput {
         Layout.alignment: Qt.AlignHCenter
         centerScale: Math.max(0.8, root.centerScale)

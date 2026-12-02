@@ -71,6 +71,9 @@ keyboard layout there, or your password is typed in US layout:
 hl.config({ input = { kb_layout = "de" } })
 ```
 
+Every monitor runs at scale 1. On Hyprland the other monitors mirror the first one, so the login screen and
+the cursor are the same on all of them. niri can't mirror, so it shows the login card on each monitor instead.
+
 ## Troubleshooting
 
 - The greeter's log is `/var/cache/caend-greeter/greeter.log` (`greeter.log.old` is the run before).

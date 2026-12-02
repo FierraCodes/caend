@@ -43,17 +43,20 @@ ui() {
     log="${CAEND_GREETER_STATE:-/tmp}/greeter.log"
     [ -f "$log" ] && mv -f "$log" "$log.old" # keep the previous run, e.g. the one that just logged in
     # Pin every output to scale 1 by name, in case the catch-all rule in the config loses to the compositor's
-    # automatic HiDPI scale; then log the outputs
+    # automatic HiDPI scale, then log the outputs. On Hyprland the other outputs mirror the first one, so the
+    # login screen and the cursor are the same everywhere (niri can't mirror: it shows the card on each output)
     if [ -n "${NIRI_SOCKET:-}" ]; then
         for m in $(niri msg outputs | sed -n 's/^Output .*(\([^()]*\))$/\1/p'); do
             niri msg output "$m" scale 1
         done
         niri msg outputs > "$log" 2>&1
     else
+        first=
         for m in $(hyprctl monitors all | sed -n 's/^Monitor \([^ ]*\) .*/\1/p'); do
-            hyprctl eval "hl.monitor({ output = \"$m\", mode = \"preferred\", position = \"auto\", scale = 1 })" > /dev/null
+            hyprctl eval "hl.monitor({ output = \"$m\", mode = \"preferred\", position = \"auto\", scale = 1, mirror = \"$first\" })" >> "$log" 2>&1
+            [ -n "$first" ] || first=$m
         done
-        hyprctl monitors > "$log" 2>&1
+        hyprctl monitors all >> "$log" 2>&1
     fi
     qs -p "$qsconf/greeter.qml" >> "$log" 2>&1
     # The greeter quit (logged in, or crashed): end the compositor so greetd starts the session or a new greeter
