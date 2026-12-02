@@ -32,7 +32,9 @@ end
 -- sudo asks for its password in the shell's polkit dialog (docs/sudo.md)
 local askpass = vars.sudoAskpass
 if askpass == nil then
-    for dir in (os.getenv("PATH") or ""):gmatch("[^:]+") do
+    -- The running shell's own copy first, so the helper, the dialog and caend's sudo are one version
+    local path = os.getenv("PATH") or ""
+    for dir in (os.getenv("HOME") .. "/.config/quickshell/caelestia/assets:" .. path):gmatch("[^:]+") do
         local f = io.open(dir .. "/caend-askpass", "r")
         if f then
             f:close()
