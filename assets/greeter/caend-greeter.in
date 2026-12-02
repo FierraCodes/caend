@@ -40,7 +40,9 @@ start() {
 }
 
 ui() {
-    qs -p "$qsconf/greeter.qml" > "${CAEND_GREETER_STATE:-/tmp}/greeter.log" 2>&1
+    log="${CAEND_GREETER_STATE:-/tmp}/greeter.log"
+    [ -f "$log" ] && mv -f "$log" "$log.old" # keep the previous run, e.g. the one that just logged in
+    qs -p "$qsconf/greeter.qml" > "$log" 2>&1
     # The greeter quit (logged in, or crashed): end the compositor so greetd starts the session or a new greeter
     if [ -n "${NIRI_SOCKET:-}" ]; then
         niri msg action quit --skip-confirmation
