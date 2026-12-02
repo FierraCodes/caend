@@ -88,6 +88,7 @@ Scope {
         onLoaded: {
             try {
                 root.theme = root.build(text());
+                flatpakProbe.running = true;
             } catch (e) {
                 console.warn("SonoraSync: cannot build theme:", e);
             }
@@ -104,7 +105,8 @@ Scope {
     // The Flatpak build keeps its config in its sandbox. Write there only while it is installed
     // (per-user or system-wide), so other setups don't get an empty ~/.var/app folder.
     // Watching the install folders catches an install made while the shell runs.
-    // shortcut: a first-ever per-user Flatpak (no ~/.local/share/flatpak/app yet) needs a shell restart.
+    // shortcut: a first-ever per-user Flatpak (no ~/.local/share/flatpak/app to watch) is only seen
+    // at the next scheme change or shell restart.
     Process {
         id: flatpakProbe
 
