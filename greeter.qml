@@ -5,7 +5,7 @@
 // caend login screen entry point: `qs -p <shell dir>/greeter.qml`, run by caend-greeter under greetd
 import QtQuick
 import Quickshell
-import qs.modules.greeter
+import "modules/greeter"
 
 ShellRoot {
     settings.watchFiles: false

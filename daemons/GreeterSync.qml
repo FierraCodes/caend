@@ -1,12 +1,16 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.utils
+import qs.utils // qmllint disable unused-imports
 
 // Keeps the login screen's copy of your theme, wallpaper and face current (docs/greeter.md).
 // caend-greeter sync does nothing until `sudo caend-greeter install` has made its folder.
 Scope {
     id: root
+
+    readonly property list<string> watched: [`${Paths.state}/scheme.json`, `${Paths.state}/wallpaper/path.txt`, `${Paths.config}/shell.json`, `${Paths.home}/.face`]
 
     function queue(): void {
         debounce.restart();
@@ -21,7 +25,7 @@ Scope {
     }
 
     Variants {
-        model: [`${Paths.state}/scheme.json`, `${Paths.state}/wallpaper/path.txt`, `${Paths.config}/shell.json`, `${Paths.home}/.face`]
+        model: root.watched
 
         FileView {
             required property string modelData
