@@ -10,7 +10,7 @@ import qs.modules.lock
 Item {
     id: root
 
-    required property Pam pam
+    required property var pam // lock Pam or greeter GreeterAuth
 
     readonly property string msg: {
         // Errors

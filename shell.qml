@@ -66,6 +66,7 @@ ShellRoot {
     BatteryMonitor {}
     GameMode {}
     AntiFlashbang {}
+    GreeterSync {}
     IdleInhibit {}
     IdleMonitors {
         lock: lock
