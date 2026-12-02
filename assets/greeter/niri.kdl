@@ -1,0 +1,7 @@
+// niri for the caend login screen (runs as greetd's greeter user, no keybinds on purpose).
+// Copied to /etc/caend-greeter/niri.kdl by `caend-greeter install`: edit that copy, e.g. for
+// your keyboard layout (input { keyboard { xkb { layout "de"; } } }).
+spawn-at-startup "caend-greeter" "ui"
+hotkey-overlay {
+    skip-at-startup
+}

@@ -69,7 +69,8 @@ endif()
 
 if("shell" IN_LIST ENABLE_MODULES)
     foreach(dir assets components daemons modules services utils)
-        install(DIRECTORY ${dir} DESTINATION "${INSTALL_QSCONFDIR}")
+        # *.in are configure_file templates (assets/greeter/caend-greeter.in), installed elsewhere
+        install(DIRECTORY ${dir} DESTINATION "${INSTALL_QSCONFDIR}" PATTERN "*.in" EXCLUDE)
     endforeach()
 
     install(PROGRAMS assets/wrap_term_launch.sh DESTINATION "${INSTALL_QSCONFDIR}/assets")
@@ -84,4 +85,12 @@ if("shell" IN_LIST ENABLE_MODULES)
     install(FILES "${CMAKE_BINARY_DIR}/qml/shell.qml" DESTINATION "${INSTALL_QSCONFDIR}")
 
     install(FILES LICENSE DESTINATION "${INSTALL_QSCONFDIR}")
+
+    # Login screen (docs/greeter.md): greetd runs caend-greeter, which runs greeter.qml in a bare compositor
+    install(FILES greeter.qml DESTINATION "${INSTALL_QSCONFDIR}")
+    install(FILES assets/greeter/hyprland.lua assets/greeter/niri.kdl DESTINATION "${CMAKE_INSTALL_DATADIR}/caend/greeter")
+    get_filename_component(GREETER_QSCONF "${INSTALL_QSCONFDIR}" ABSOLUTE BASE_DIR "${CMAKE_INSTALL_PREFIX}")
+    set(GREETER_DATA "${CMAKE_INSTALL_FULL_DATADIR}/caend/greeter")
+    configure_file(assets/greeter/caend-greeter.in "${CMAKE_BINARY_DIR}/caend-greeter" @ONLY)
+    install(PROGRAMS "${CMAKE_BINARY_DIR}/caend-greeter" DESTINATION "${CMAKE_INSTALL_BINDIR}")
 endif()

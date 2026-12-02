@@ -195,6 +195,11 @@ You can type the password while it is still scanning; it is sent as soon as the 
 `caend-askpass` helper (`SUDO_ASKPASS`), also when a script such as `cachy-update` runs sudo. On
 Hyprland this works out of the box; Niri needs two lines. See [docs/sudo.md](docs/sudo.md).
 
+### Login screen
+
+caend ships a greetd login screen that looks like the lock screen, with optional Howdy face login:
+`sudo caend-greeter install`. See [docs/greeter.md](docs/greeter.md).
+
 ### Hyprland config
 
 caend ships its own Hyprland config in [`hypr/`](hypr) (keybinds, rules, special workspaces with

@@ -1,0 +1,146 @@
+#!/bin/sh
+# caend login screen, see docs/greeter.md
+#   caend-greeter                 greetd's greeter command: starts a bare compositor running the login screen
+#   caend-greeter ui              (inside that compositor) runs the Quickshell greeter, then stops the compositor
+#   caend-greeter sync            (as you) copies your theme, wallpaper and face to where the greeter can read them
+#   sudo caend-greeter install [--face]   sets up greetd to use it
+
+qsconf='@GREETER_QSCONF@'
+data='@GREETER_DATA@'
+sync_dir=/var/lib/caend-greeter
+etc=/etc/caend-greeter
+
+start() {
+    # Throwaway HOME so the shell's Config/Colours read the synced copies and can write freely
+    h="${XDG_RUNTIME_DIR:-/tmp}/caend-greeter"
+    rm -rf "$h"
+    mkdir -p "$h/.config/caelestia" "$h/.local/state/caelestia/wallpaper" || exit 1
+    [ -r "$sync_dir/shell.json" ] && cp "$sync_dir/shell.json" "$h/.config/caelestia/"
+    [ -r "$sync_dir/scheme.json" ] && cp "$sync_dir/scheme.json" "$h/.local/state/caelestia/"
+    [ -r "$sync_dir/face" ] && ln -s "$sync_dir/face" "$h/.face"
+    for w in "$sync_dir"/wallpaper*; do
+        [ -r "$w" ] && printf '%s' "$w" > "$h/.local/state/caelestia/wallpaper/path.txt" && break
+    done
+
+    # Last user/session and the log survive reboots here (made by install; greetd's greeter has HOME=/)
+    export CAEND_GREETER_STATE=/var/cache/caend-greeter
+    [ -w "$CAEND_GREETER_STATE" ] || CAEND_GREETER_STATE=$h
+
+    export HOME="$h" XDG_CONFIG_HOME="$h/.config" XDG_STATE_HOME="$h/.local/state" \
+        XDG_CACHE_HOME="$h/.cache" XDG_DATA_HOME="$h/.local/share"
+
+    conf() { if [ -r "$etc/$1" ]; then echo "$etc/$1"; else echo "$data/$1"; fi; }
+    if command -v Hyprland > /dev/null; then
+        exec Hyprland -c "$(conf hyprland.lua)"
+    elif command -v niri > /dev/null; then
+        exec niri -c "$(conf niri.kdl)"
+    fi
+    echo "caend-greeter: neither Hyprland nor niri is installed" >&2
+    exit 1
+}
+
+ui() {
+    log="${CAEND_GREETER_STATE:-/tmp}/greeter.log"
+    [ -f "$log" ] && mv -f "$log" "$log.old" # keep the previous run, e.g. the one that just logged in
+    qs -p "$qsconf/greeter.qml" > "$log" 2>&1
+    # The greeter quit (logged in, or crashed): end the compositor so greetd starts the session or a new greeter
+    if [ -n "${NIRI_SOCKET:-}" ]; then
+        niri msg action quit --skip-confirmation
+    else
+        pkill -u "$(id -u)" -x Hyprland
+    fi
+}
+
+sync() {
+    [ -d "$sync_dir" ] && [ -w "$sync_dir" ] || exit 0
+    state="${XDG_STATE_HOME:-$HOME/.local/state}/caelestia"
+    config="${XDG_CONFIG_HOME:-$HOME/.config}/caelestia"
+
+    put() { [ -r "$1" ] && ! cmp -s "$1" "$sync_dir/$2" && install -m 640 "$1" "$sync_dir/$2"; }
+    put "$config/shell.json" shell.json
+    put "$state/scheme.json" scheme.json
+    put "$HOME/.face" face
+
+    wall=$(cat "$state/wallpaper/path.txt" 2> /dev/null)
+    if [ -r "$wall" ]; then
+        name=${wall##*/}
+        case $name in *.*) dest="wallpaper.${name##*.}" ;; *) dest=wallpaper ;; esac
+        if ! cmp -s "$wall" "$sync_dir/$dest"; then
+            for old in "$sync_dir"/wallpaper*; do [ "$old" != "$sync_dir/$dest" ] && rm -f "$old"; done
+            install -m 640 "$wall" "$sync_dir/$dest"
+        fi
+    fi
+
+    id -un > "$sync_dir/user.new" && mv "$sync_dir/user.new" "$sync_dir/user"
+    return 0
+}
+
+install_greeter() {
+    [ "$(id -u)" = 0 ] || { echo "Run it with sudo: sudo caend-greeter install" >&2; exit 1; }
+    user=${SUDO_USER:-}
+    [ -n "$user" ] && [ "$user" != root ] || { echo "Run it with sudo from your own account" >&2; exit 1; }
+    command -v greetd > /dev/null || { echo "Install greetd first: sudo pacman -S greetd" >&2; exit 1; }
+    getent passwd greeter > /dev/null || { echo "greetd's 'greeter' user is missing (reinstall greetd)" >&2; exit 1; }
+
+    install -d -m 755 "$etc"
+    for f in hyprland.lua niri.kdl; do
+        [ -e "$etc/$f" ] || install -m 644 "$data/$f" "$etc/$f"
+    done
+
+    install -d -o greeter -g greeter -m 755 /var/cache/caend-greeter
+    # Your theme, readable by the greeter user only (setgid keeps new files in the greeter group)
+    install -d -o "$user" -g greeter -m 2750 "$sync_dir"
+
+    cfg=/etc/greetd/config.toml
+    # Already pointing at caend-greeter (e.g. rerun for --face): keep it, with any edits made since
+    if ! grep -qs caend-greeter "$cfg"; then
+        [ -f "$cfg" ] && cp "$cfg" "$cfg.bak" && echo "Backed up $cfg to $cfg.bak"
+        mkdir -p /etc/greetd
+        cat > "$cfg" << 'EOF'
+[terminal]
+vt = 1
+
+[default_session]
+command = "caend-greeter"
+user = "greeter"
+EOF
+    fi
+
+    pam=/etc/pam.d/greetd
+    if [ -f "$pam" ]; then
+        [ -f "$pam.bak" ] || cp "$pam" "$pam.bak"
+        # Unlock the GNOME keyring with the login password (README: Unlock the keyring at login)
+        if [ -e /usr/lib/security/pam_gnome_keyring.so ] && ! grep -q pam_gnome_keyring "$pam"; then
+            printf 'auth       optional     pam_gnome_keyring.so\nsession    optional     pam_gnome_keyring.so auto_start\n' >> "$pam"
+        fi
+        # Howdy runs only while the greeter's face flag is set (Enter on an empty password), else it's skipped
+        gate='auth       [success=ignore default=1]  pam_exec.so quiet /usr/bin/test -s /var/cache/caend-greeter/face'
+        if [ "${1:-}" = --face ] && [ ! -e /usr/lib/security/pam_howdy.so ]; then
+            echo "Skipping face login: pam_howdy.so isn't installed (set up Howdy first)" >&2
+        elif [ "${1:-}" = --face ] && ! grep -q pam_howdy "$pam"; then
+            sed -i "0,/^auth/s||$gate\\nauth       sufficient   pam_howdy.so\\nauth|" "$pam"
+        elif grep -q pam_howdy "$pam" && ! grep -q caend-greeter/face "$pam"; then
+            sed -i "0,/^auth.*pam_howdy/s||$gate\\n&|" "$pam" # older install: gate the existing line
+        fi
+        grep -q pam_howdy "$pam" && echo "Face login on: press Enter on an empty password to scan (the keyring stays locked after a face login)"
+    fi
+
+    runuser -u "$user" -- "$0" sync
+
+    cat << EOF
+
+Done. To switch to the caend login screen:
+  sudo systemctl disable display-manager.service   # if another login manager is enabled
+  sudo systemctl enable greetd.service
+Then reboot. If your shell profile starts uwsm/Hyprland on tty1, remove that so it doesn't race greetd.
+Undo: sudo systemctl disable greetd (and restore $cfg.bak / $pam.bak).
+EOF
+}
+
+case "${1:-}" in
+    "") start ;;
+    ui) ui ;;
+    sync) sync ;;
+    install) shift; install_greeter "$@" ;;
+    *) sed -n '2,7p' "$0" >&2; exit 2 ;;
+esac

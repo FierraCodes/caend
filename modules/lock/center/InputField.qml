@@ -13,7 +13,7 @@ Item {
     id: root
 
     required property real centerScale
-    required property Pam pam
+    required property var pam // lock Pam or greeter GreeterAuth
     readonly property alias placeholder: placeholder
     readonly property alias placeholderWidth: nonAnimPlaceholder.width
     property string buffer
