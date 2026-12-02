@@ -104,6 +104,7 @@ Scope {
     // The Flatpak build keeps its config in its sandbox. Write there only while it is installed
     // (per-user or system-wide), so other setups don't get an empty ~/.var/app folder.
     // Watching the install folders catches an install made while the shell runs.
+    // shortcut: a first-ever per-user Flatpak (no ~/.local/share/flatpak/app yet) needs a shell restart.
     Process {
         id: flatpakProbe
 
