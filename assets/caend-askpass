@@ -4,8 +4,8 @@
 # Falls back to the terminal when the shell is not running (e.g. a TTY or SSH session).
 set -u
 
-# --face <pid>: run in the background by caend's sudo (assets/bin/sudo) when /etc/pam.d/sudo has Howdy.
-# <pid> is that script, which then execs the real sudo (an older fish hook passed its shell, with sudo as a child).
+# --face <parent> [<pid>]: run in the background by caend's sudo (assets/bin/sudo) when /etc/pam.d/sudo has Howdy.
+# <pid> is that script, which then execs the real sudo; without it (older caend), sudo is the newest sudo child of <parent>.
 # Howdy runs inside sudo before any password prompt, so watch that sudo and drive the dialog's scan:
 # the command starting means the face (or password) passed, a caend-askpass child means Howdy gave up.
 if [ "${1:-}" = --face ]; then
@@ -17,11 +17,12 @@ if [ "${1:-}" = --face ]; then
     trap 'interrupted=1' INT HUP TERM
     sudo_pid=
     for _ in 1 2 3 4 5 6 7 8 9 10; do
-        if [ "$(cat "/proc/${2:?}/comm" 2>/dev/null)" = sudo ]; then
-            sudo_pid=$2
-            break
+        if [ -n "${3:-}" ]; then
+            # Not before the exec, or the command shown would be this script's
+            [ "$(cat "/proc/$3/comm" 2>/dev/null)" = sudo ] && sudo_pid=$3 && break
+        else
+            sudo_pid=$(pgrep -n -x -P "${2:?}" sudo) && break
         fi
-        sudo_pid=$(pgrep -n -x -P "$2" sudo) && break
         sleep 0.05
     done
     [ -n "$sudo_pid" ] || exit 0
