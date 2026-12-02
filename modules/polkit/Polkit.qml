@@ -46,14 +46,16 @@ Scope {
     property bool sudoFace
     property bool sudoScanning
     property bool sudoFaceOk
+    // sudo gave up (out of tries), so show a cross before the dialog goes
+    property bool sudoDenied
     readonly property bool polkitActive: root.agent?.isActive ?? false
     // polkit goes first, a sudo request waits behind it
-    readonly property bool sudoMode: !polkitActive && (sudoFifo !== "" || sudoScanning || sudoFaceOk)
-    readonly property bool showFace: sudoMode ? sudoFace : faceGated ? faceRequested : faceAvailable
+    readonly property bool sudoMode: !polkitActive && (sudoFifo !== "" || sudoScanning || sudoFaceOk || sudoDenied)
+    readonly property bool showFace: sudoMode ? sudoFace || sudoDenied : faceGated ? faceRequested : faceAvailable
     readonly property bool canScanOnEmpty: sudoMode ? sudoFaceGated : faceGated
     // Once PAM asks for a password (or one was sent), the face module has given up; with the gate, Howdy
     // runs while the empty password is being checked
-    readonly property int faceStatus: sudoMode ? (sudoFaceOk ? FaceScan.Success : sudoScanning ? FaceScan.Scanning : FaceScan.Failed) : succeeded ? FaceScan.Success : faceGated ? (waiting ? FaceScan.Scanning : FaceScan.Failed) : (agent?.flow?.isResponseRequired || waiting) ? FaceScan.Failed : FaceScan.Scanning
+    readonly property int faceStatus: sudoMode ? (sudoDenied ? FaceScan.Failed : sudoFaceOk ? FaceScan.Success : sudoScanning ? FaceScan.Scanning : FaceScan.Failed) : succeeded ? FaceScan.Success : faceGated ? (waiting ? FaceScan.Scanning : FaceScan.Failed) : (agent?.flow?.isResponseRequired || waiting) ? FaceScan.Failed : FaceScan.Scanning
 
     function answerSudo(reply: string): void {
         // The FIFO check keeps a stale path from becoming a regular file holding the password
@@ -138,6 +140,17 @@ Scope {
     }
 
     // Hold the dialog open briefly so the success tick is seen
+    // Same for the cross when sudo runs out of tries
+    Timer {
+        id: denyHold
+
+        interval: 1200
+        onTriggered: {
+            root.sudoDenied = false;
+            root.sudoFace = false;
+        }
+    }
+
     Timer {
         id: successHold
 
@@ -211,6 +224,8 @@ Scope {
             if (root.sudoFifo)
                 root.answerSudo("cancel\n");
             sudoFaceWait.stop();
+            denyHold.stop();
+            root.sudoDenied = false;
             gateCheck.running = true;
             root.sudoFifo = fifo;
             root.sudoPrompt = prompt;
@@ -232,6 +247,8 @@ Scope {
         // From caend-askpass --face: sudo is running Howdy, so show the scan until it asks or runs the command
         function scan(command: string): void {
             sudoFaceWait.stop();
+            denyHold.stop();
+            root.sudoDenied = false;
             root.sudoCommand = command;
             root.sudoFailed = false;
             root.sudoFaceOk = false;
@@ -248,6 +265,15 @@ Scope {
             successHold.restart();
         }
 
+        // From caend-askpass --face: sudo logged that it ran out of tries, so show the cross
+        function fail(): void {
+            sudoFaceWait.stop();
+            root.sudoScanning = false;
+            root.sudoFaceOk = false;
+            root.sudoDenied = true;
+            denyHold.restart();
+        }
+
         // sudo finished or ran its command; the success tick (if any) ends on its own
         function done(): void {
             sudoFaceWait.stop();
@@ -260,7 +286,7 @@ Scope {
     }
 
     LazyLoader {
-        active: root.polkitActive || root.sudoFifo !== "" || root.sudoScanning || successHold.running || closeBridge.running
+        active: root.polkitActive || root.sudoFifo !== "" || root.sudoScanning || successHold.running || denyHold.running || closeBridge.running
 
         StyledWindow {
             id: polkitWindow
@@ -381,6 +407,7 @@ Scope {
                         Layout.alignment: Qt.AlignHCenter
                         visible: root.showFace
                         status: root.faceStatus
+                        denied: root.sudoMode && root.sudoDenied
                     }
 
                     StyledText {
@@ -393,7 +420,7 @@ Scope {
                         Layout.alignment: Qt.AlignHCenter
                         visible: root.showFace
                         animate: true
-                        text: root.faceStatus === FaceScan.Success ? Tr.tr("Authenticated") : root.faceStatus === FaceScan.Failed ? Tr.tr("Face not recognised, use your password") : Tr.tr("Looking for your face...")
+                        text: root.faceStatus === FaceScan.Success ? Tr.tr("Authenticated") : root.sudoMode && root.sudoDenied ? Tr.tr("Authentication failed") : root.faceStatus === FaceScan.Failed ? Tr.tr("Face not recognised, use your password") : Tr.tr("Looking for your face...")
                         color: Colours.palette.m3onSurfaceVariant
                         font: Tokens.font.body.small
                     }
@@ -437,7 +464,7 @@ Scope {
                         Layout.fillWidth: true
                         focus: true
                         enabled: root.sudoMode ? root.sudoFifo !== "" : !root.waiting && !root.queued
-                        placeholderText: root.canScanOnEmpty ? Tr.tr("%1, or Enter for face").arg(prompt) : prompt
+                        placeholderText: root.canScanOnEmpty ? Tr.tr("Password, or Enter for face") : prompt
                         echoMode: masked ? TextInput.Password : TextInput.Normal
                         // Masked input is drawn as end4-style shapes, so hide the real dots and cursor
                         color: masked ? "transparent" : Colours.palette.m3onSurface

@@ -26,6 +26,7 @@ if [ "${1:-}" = --face ]; then
         sleep 0.05
     done
     [ -n "$sudo_pid" ] || exit 0
+    since=$(($(date +%s) - 1))
 
     # shortcut: polls sudo's children every 0.05s while it lives (max ~5.5 min); sudo has no event to wait on
     # Howdy runs its matcher as sudo's child (howdy-next: lib/howdy/howdy-compare, howdy: lib/security/howdy/compare.py)
@@ -34,7 +35,7 @@ if [ "${1:-}" = --face ]; then
     # after an empty answer; without it, Howdy runs as soon as sudo starts
     gated=0
     grep -qE '^\s*auth\s.*pam_exec\.so.*expose_authtok.*grep -qz' /etc/pam.d/sudo 2>/dev/null && gated=1
-    shown=0 scanning=0 asked=0 ticks=0 attempts=0 askpid=
+    shown=0 scanning=0 asked=0 ticks=0 attempts=0 askpid= started=0
     while [ -d "/proc/$sudo_pid" ] && [ "$ticks" -lt 6600 ]; do
         kids=$(ps -o pid=,comm=,args= --ppid "$sudo_pid")
         # Not the command: the askpass helper (a script, so match its path in args, comm is its interpreter),
@@ -42,7 +43,7 @@ if [ "${1:-}" = --face ]; then
         if grep -vE "caend-askpass|$howdy|grep -qz \.\$|<defunct>" <<<"$kids" | grep -q .; then
             # The command started, so sudo authenticated
             [ "$scanning" = 1 ] && ipc faceOk
-            scanning=0
+            scanning=0 started=1
             break
         fi
         pid=$(awk '/caend-askpass/ { print $1; exit }' <<<"$kids")
@@ -63,12 +64,27 @@ if [ "${1:-}" = --face ]; then
         sleep 0.05
         ticks=$((ticks + 1))
     done
-    # sudo ended between two polls while scanning: Howdy matched and a quick command (e.g. sudo true)
-    # already ran, unless sudo was interrupted during the scan, or that scan was sudo's last try and missed.
-    # shortcut: assumes sudo's default passwd_tries=3 (sudoers is root-only); on the last try a match whose
-    # command ends between polls gets no tick, a miss never gets one
-    if [ "$scanning" = 1 ] && [ "$interrupted" = 0 ] && [ "$attempts" -lt 3 ] && [ ! -d "/proc/$sudo_pid" ]; then
-        ipc faceOk
+    # sudo ended between two polls without the command being seen: its log line says how (the journal is
+    # readable for wheel/adm users). A run out of tries gets the cross; a cancel or timeout logs neither
+    verdict=
+    if [ "$started" = 0 ] && [ "$interrupted" = 0 ] && [ "$asked$shown" != 00 ] && [ ! -d "/proc/$sudo_pid" ]; then
+        for _ in 1 2 3 4 5 6 7 8 9 10; do
+            log=$(journalctl -q -o cat --since "@$since" _PID="$sudo_pid" SYSLOG_IDENTIFIER=sudo 2>/dev/null)
+            case $log in
+            *"incorrect password attempt"*) verdict=fail ;;
+            *COMMAND=*) verdict=ok ;;
+            *) sleep 0.05 && continue ;;
+            esac
+            break
+        done
+    fi
+    if [ "$verdict" = fail ]; then
+        ipc fail
+    elif [ "$scanning" = 1 ] && [ "$interrupted" = 0 ] && [ ! -d "/proc/$sudo_pid" ]; then
+        # Howdy matched and a quick command (e.g. sudo true) already ran. Without the log, guess from the tries:
+        # shortcut: assumes sudo's default passwd_tries=3 (sudoers is root-only), so a quick match on the last
+        # try gets no tick when the journal can't be read
+        { [ "$verdict" = ok ] || [ "$attempts" -lt 3 ]; } && ipc faceOk
     fi
     [ "$shown" = 1 ] && ipc done
     exit 0
