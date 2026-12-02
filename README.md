@@ -1135,6 +1135,11 @@ caelestia wallpaper -f <path_to_wallpaper>
 caelestia scheme set -n dynamic
 ```
 
+### How do I theme Sonora with my colour scheme?
+
+The shell keeps a `caend` theme in `~/.config/sonora/themes/caend.json` in sync with your colour scheme. Pick it once
+in Sonora under Settings > Appearance; after that it follows every scheme or wallpaper change live, no restart needed.
+
 ### How do I theme Zen Browser with my colour scheme?
 
 Run the setup script once (start and close Zen first so it has a profile):
