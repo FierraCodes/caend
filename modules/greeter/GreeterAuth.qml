@@ -7,7 +7,8 @@ import Quickshell.Services.Greetd
 import qs.modules.lock
 
 // greetd login with the same surface as the lock's Pam, so the lock's input field and messages work as-is.
-// PAM runs inside greetd: a face scan (pam_howdy in /etc/pam.d/greetd) happens before the password prompt.
+// PAM runs inside greetd. /etc/pam.d/greetd only runs pam_howdy while faceFlag is non-empty (caend-greeter
+// install --face), so Enter on an empty password scans the face and a typed password skips the scan.
 Scope {
     id: root
 
@@ -15,7 +16,9 @@ Scope {
     property string buffer
     property int state
     property string lockMessage
-    readonly property string pendingPowerName: ""
+    // Power actions need a login first (like lock.requirePasswordToPower); run instead of the session
+    property list<string> pendingPower
+    property string pendingPowerName
     readonly property AuthPart passwd: AuthPart {
         onStartRequested: root.submit()
     }
@@ -23,8 +26,8 @@ Scope {
     readonly property AuthPart face: AuthPart {
         maxTries: 1
         available: pamFile.text().includes("pam_howdy")
-        canAttempt: false
-        active: available && Greetd.state === GreetdState.Authenticating && !root.promptPending
+        canAttempt: available && Greetd.state === GreetdState.Inactive
+        active: available && root.faceRequested && Greetd.state === GreetdState.Authenticating && !root.promptPending
     }
 
     property list<var> users: []
@@ -34,6 +37,7 @@ Scope {
     readonly property var user: users[userIndex] ?? null
     readonly property var session: sessions[sessionIndex] ?? null
     property bool promptPending
+    property bool faceRequested
     property bool wantRespond
     readonly property bool launching: Greetd.state === GreetdState.ReadyToLaunch || Greetd.state === GreetdState.Launching || Greetd.state === GreetdState.Launched
     readonly property string stateDir: Quickshell.env("CAEND_GREETER_STATE")
@@ -47,7 +51,16 @@ Scope {
         if (event.key === Qt.Key_Enter || event.key === Qt.Key_Return) {
             if (buffer.length > 0)
                 submit();
-        } else if ((event.key === Qt.Key_Backspace || event.key === Qt.Key_U) && (event.modifiers & Qt.ControlModifier)) {
+            else if (face.canAttempt)
+                startFace();
+            return;
+        }
+
+        // Typing during a face scan cancels it, like the lock
+        if (face.active)
+            resetSession();
+
+        if ((event.key === Qt.Key_Backspace || event.key === Qt.Key_U) && (event.modifiers & Qt.ControlModifier)) {
             buffer = "";
         } else if (event.key === Qt.Key_Backspace) {
             buffer = buffer.slice(0, -1);
@@ -56,18 +69,31 @@ Scope {
         }
     }
 
+    function startFace(): void {
+        if (!user)
+            return;
+        state = Pam.None;
+        lockMessage = "";
+        faceRequested = true;
+        faceFlag.setText("1");
+        Greetd.createSession(user.name);
+    }
+
     function submit(): void {
         if (!user || passwd.active)
             return;
         passwd.active = true;
         state = Pam.None;
         lockMessage = "";
-        if (promptPending)
+        if (promptPending) {
             respond();
-        else
+        } else {
             wantRespond = true;
-        if (Greetd.state === GreetdState.Inactive)
-            Greetd.createSession(user.name);
+            if (Greetd.state === GreetdState.Inactive) {
+                faceFlag.setText("");
+                Greetd.createSession(user.name);
+            }
+        }
     }
 
     function respond(): void {
@@ -77,14 +103,13 @@ Scope {
         buffer = "";
     }
 
-    function restartSession(): void {
+    function resetSession(): void {
         promptPending = false;
         wantRespond = false;
+        faceRequested = false;
         passwd.active = false;
         if (Greetd.state !== GreetdState.Inactive)
             Greetd.cancelSession();
-        if (user)
-            Greetd.createSession(user.name);
     }
 
     function fail(error: string): void {
@@ -94,12 +119,22 @@ Scope {
         retry.restart();
     }
 
-    function cycleUser(): void {
-        if (users.length < 2)
+    function selectUser(index: int): void {
+        if (index === userIndex)
             return;
-        userIndex = (userIndex + 1) % users.length;
+        userIndex = index;
         saveLast();
-        restartSession();
+        resetSession();
+    }
+
+    function armPower(command: list<string>, name: string): void {
+        if (pendingPowerName === name) {
+            pendingPower = [];
+            pendingPowerName = "";
+        } else {
+            pendingPower = command;
+            pendingPowerName = name;
+        }
     }
 
     function cycleSession(): void {
@@ -127,7 +162,6 @@ Scope {
         if (s < 0)
             s = sessions.findIndex(x => /hyprland/i.test(x.id));
         sessionIndex = Math.max(0, s);
-        restartSession();
     }
 
     Connections {
@@ -161,6 +195,11 @@ Scope {
 
         function onReadyToLaunch(): void {
             root.passwd.active = false;
+            if (root.pendingPower.length > 0) {
+                Greetd.cancelSession();
+                Quickshell.execDetached(root.pendingPower);
+                return;
+            }
             if (!root.session) {
                 root.fail("No Wayland sessions in /usr/share/wayland-sessions");
                 return;
@@ -179,13 +218,22 @@ Scope {
         id: retry
 
         interval: 800
-        onTriggered: root.restartSession()
+        onTriggered: root.resetSession()
     }
 
     Timer {
         interval: 4000
         running: root.state === Pam.Failed || root.state === Pam.Error
         onTriggered: root.state = Pam.None
+    }
+
+    // Read by pam_exec in /etc/pam.d/greetd before pam_howdy
+    FileView {
+        id: faceFlag
+
+        path: "/var/cache/caend-greeter/face"
+        printErrors: false
+        blockWrites: true
     }
 
     FileView {

@@ -110,12 +110,16 @@ EOF
         if [ -e /usr/lib/security/pam_gnome_keyring.so ] && ! grep -q pam_gnome_keyring "$pam"; then
             printf 'auth       optional     pam_gnome_keyring.so\nsession    optional     pam_gnome_keyring.so auto_start\n' >> "$pam"
         fi
+        # Howdy runs only while the greeter's face flag is set (Enter on an empty password), else it's skipped
+        gate='auth       [success=ignore default=1]  pam_exec.so quiet /usr/bin/test -s /var/cache/caend-greeter/face'
         if [ "${1:-}" = --face ] && [ ! -e /usr/lib/security/pam_howdy.so ]; then
             echo "Skipping face login: pam_howdy.so isn't installed (set up Howdy first)" >&2
         elif [ "${1:-}" = --face ] && ! grep -q pam_howdy "$pam"; then
-            sed -i '0,/^auth/s//auth       sufficient   pam_howdy.so\nauth/' "$pam"
-            echo "Face login on: Howdy scans before the password prompt (the keyring stays locked after a face login)"
+            sed -i "0,/^auth/s||$gate\\nauth       sufficient   pam_howdy.so\\nauth|" "$pam"
+        elif grep -q pam_howdy "$pam" && ! grep -q caend-greeter/face "$pam"; then
+            sed -i "0,/^auth.*pam_howdy/s||$gate\\n&|" "$pam" # older install: gate the existing line
         fi
+        grep -q pam_howdy "$pam" && echo "Face login on: press Enter on an empty password to scan (the keyring stays locked after a face login)"
     fi
 
     runuser -u "$user" -- "$0" sync

@@ -98,22 +98,37 @@ StyledWindow {
 
             StyledText {
                 Layout.alignment: Qt.AlignHCenter
+                visible: root.auth.users.length < 2
                 text: root.auth.user?.displayName ?? Tr.tr("No users")
                 color: Colours.palette.m3onSurface
                 font: Tokens.font.title.builders.large.weight(Font.DemiBold).build()
             }
 
+            // User picker: one chip per account, the selected one filled
+            RowLayout {
+                Layout.alignment: Qt.AlignHCenter
+                visible: root.auth.users.length > 1
+                spacing: Tokens.spacing.small
+
+                Repeater {
+                    model: root.auth.users
+
+                    IconTextButton {
+                        required property var modelData
+                        required property int index
+
+                        type: IconButton.Tonal
+                        internalChecked: index === root.auth.userIndex
+                        icon: "person"
+                        text: modelData.displayName
+                        onClicked: root.auth.selectUser(index)
+                    }
+                }
+            }
+
             RowLayout {
                 Layout.alignment: Qt.AlignHCenter
                 spacing: Tokens.spacing.medium
-
-                IconTextButton {
-                    visible: root.auth.users.length > 1
-                    type: IconButton.Tonal
-                    icon: "person"
-                    text: Tr.tr("Switch user")
-                    onClicked: root.auth.cycleUser()
-                }
 
                 IconTextButton {
                     type: IconButton.Tonal
@@ -122,16 +137,19 @@ StyledWindow {
                     onClicked: root.auth.cycleSession()
                 }
 
+                // Armed by a click, run after the next successful login (password or face); click again to cancel
                 IconButton {
                     type: IconButton.Tonal
+                    internalChecked: root.auth.pendingPowerName === Tr.tr("restart")
                     icon: Config.session.icons.reboot
-                    onClicked: Quickshell.execDetached(["systemctl", "reboot"])
+                    onClicked: root.auth.armPower(["systemctl", "reboot"], Tr.tr("restart"))
                 }
 
                 IconButton {
                     type: IconButton.Tonal
+                    internalChecked: root.auth.pendingPowerName === Tr.tr("shut down")
                     icon: Config.session.icons.shutdown
-                    onClicked: Quickshell.execDetached(["systemctl", "poweroff"])
+                    onClicked: root.auth.armPower(["systemctl", "poweroff"], Tr.tr("shut down"))
                 }
             }
         }

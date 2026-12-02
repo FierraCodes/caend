@@ -46,16 +46,20 @@ or `~/.face` change, so the next login screen matches. Run it by hand if the she
 
 On the login screen:
 
-- **Enter** logs in; the session button cycles through `/usr/share/wayland-sessions` (a uwsm Hyprland
-  session is picked first), and **Switch user** cycles through the accounts.
+- Type your password and press **Enter** to log in. With face login on, **Enter** on an empty password
+  scans your face instead.
+- Pick an account from the user chips (shown when there's more than one). The session button cycles
+  through `/usr/share/wayland-sessions` (a uwsm Hyprland session is picked first).
 - The last user and session are remembered.
-- The power buttons reboot and shut down.
+- The power buttons need a login first: click restart or shut down (it stays highlighted, click again to
+  cancel), then log in with your password or face, and it runs instead of the session.
 
 ## Face login (optional)
 
 With [Howdy](https://github.com/boltgolt/howdy) set up (`sudo howdy add`), `sudo caend-greeter install --face`
-adds `auth sufficient pam_howdy.so` to the top of `/etc/pam.d/greetd`. The greeter then scans your face as
-soon as it shows; if that fails, type your password as usual. A face login can't unlock the GNOME keyring
+adds `auth sufficient pam_howdy.so` to the top of `/etc/pam.d/greetd`, behind a `pam_exec` check so it only
+runs when you ask for it: press **Enter** on an empty password to scan, or just type your password (no scan).
+Already set up face login with an older version? Run `sudo caend-greeter install --face` again to add the check. A face login can't unlock the GNOME keyring
 (it needs your password), so apps may ask for the keyring password once.
 
 ## Keyboard layout and monitors
