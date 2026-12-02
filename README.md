@@ -174,20 +174,30 @@ from the AUR) and enrol a face first (`sudo howdy add`), then add it to `/etc/pa
 # Newer polkit ships its PAM file in /usr/lib/pam.d; copy it so the edit survives updates
 [ -f /etc/pam.d/polkit-1 ] || sudo cp /usr/lib/pam.d/polkit-1 /etc/pam.d/polkit-1
 sudo cp /etc/pam.d/polkit-1 /etc/pam.d/polkit-1.bak
-sudo sed -i '0,/^auth/s//auth       sufficient   pam_howdy.so\nauth/' /etc/pam.d/polkit-1
+sudo sed -i '0,/^auth/s|^auth|auth       [success=1 system_err=ignore default=die]  pam_exec.so quiet expose_authtok /usr/bin/grep -qz .\nauth       sufficient   pam_howdy.so\nauth|' /etc/pam.d/polkit-1
 ```
 
-The file should now start its `auth` lines with `auth sufficient pam_howdy.so`, before the
-`include system-auth` line. caend notices that line and the polkit dialog shows a Face ID-style scan:
-it unlocks by itself when your face is recognised, otherwise it shakes and asks for your password.
-You can type the password while it is still scanning; it is sent as soon as the scan gives up.
+The file should now start its `auth` lines with those two, before the `include system-auth` line.
+The first is a gate: it lets Howdy run only when the password is empty. So the polkit dialog asks for
+your password as usual (with a chime), and pressing Enter on the empty field (**Use face**) shows the
+Face ID-style scan instead. It unlocks when your face is recognised, otherwise it shakes and asks for
+your password again.
+
+Already have a plain `auth sufficient pam_howdy.so` line from an older caend (Howdy scans as soon as the
+dialog opens)? Add the gate in front of it, for polkit and sudo alike:
+
+```sh
+for f in /etc/pam.d/polkit-1 /etc/pam.d/sudo; do
+    grep -q expose_authtok "$f" || sudo sed -i '/^auth.*pam_howdy\.so/i auth       [success=1 system_err=ignore default=die]  pam_exec.so quiet expose_authtok /usr/bin/grep -qz .' "$f"
+done
+```
 
 - `sufficient` means a failed or missing face scan is ignored and PAM falls through to the password,
   and it sits before `pam_faillock`, so face misses never count towards the lockout.
 - Only `polkit-1` changes. `sudo`, your login manager and TTY logins stay password-only, so if anything
   goes wrong `sudo mv /etc/pam.d/polkit-1.bak /etc/pam.d/polkit-1` puts it back.
-- After a wrong password polkit starts a new attempt, so the face scan runs once more before the
-  password box comes back.
+- The gate needs `pam_unix` with `try_first_pass` in `system-auth` (Arch and CachyOS have it), so a
+  typed password isn't asked for twice. A cancelled dialog stops there and never starts a scan.
 
 ### sudo in the polkit dialog
 
@@ -897,7 +907,7 @@ For example, to automatically hide the bar on the monitor named `DP-1`:
         "enableFaceAuth": true,
         "faceAuthProvider": "Howdy",
         "maxFaceAuthTries": 3,
-        "triggerFaceAuthOnWake": true,
+        "triggerFaceAuthOnWake": false,
         "hideNotifs": false,
         "enableSessionControls": true
     },
