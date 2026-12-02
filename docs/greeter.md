@@ -59,7 +59,7 @@ hl.config({ input = { kb_layout = "de" } })
 
 ## Troubleshooting
 
-- The greeter's log is `~greeter/.cache/caend-greeter/greeter.log` (`/var/lib/greeter` on Arch).
+- The greeter's log is `/var/cache/caend-greeter/greeter.log`.
 - It needs the installed shell (`sudo cmake --install build`), not a dev build in your home folder, since
   the `greeter` user can't read your home.
 - From a TTY (Ctrl+Alt+F2), `sudo systemctl disable greetd` and a reboot bring back your old login.

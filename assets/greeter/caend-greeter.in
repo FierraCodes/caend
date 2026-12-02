@@ -22,9 +22,9 @@ start() {
         [ -r "$w" ] && printf '%s' "$w" > "$h/.local/state/caelestia/wallpaper/path.txt" && break
     done
 
-    # Last user/session survive reboots in the greeter user's real home
-    export CAEND_GREETER_STATE="$HOME/.cache/caend-greeter"
-    mkdir -p "$CAEND_GREETER_STATE" 2>/dev/null || CAEND_GREETER_STATE=$h
+    # Last user/session and the log survive reboots here (made by install; greetd's greeter has HOME=/)
+    export CAEND_GREETER_STATE=/var/cache/caend-greeter
+    [ -w "$CAEND_GREETER_STATE" ] || CAEND_GREETER_STATE=$h
 
     export HOME="$h" XDG_CONFIG_HOME="$h/.config" XDG_STATE_HOME="$h/.local/state" \
         XDG_CACHE_HOME="$h/.cache" XDG_DATA_HOME="$h/.local/share"
@@ -85,6 +85,7 @@ install_greeter() {
         [ -e "$etc/$f" ] || install -m 644 "$data/$f" "$etc/$f"
     done
 
+    install -d -o greeter -g greeter -m 755 /var/cache/caend-greeter
     # Your theme, readable by the greeter user only (setgid keeps new files in the greeter group)
     install -d -o "$user" -g greeter -m 2750 "$sync_dir"
 
