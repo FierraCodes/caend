@@ -20,15 +20,10 @@ If the shell isn't running (a TTY, SSH), the helper asks in the terminal instead
 
 ### Face unlock
 
-sudo runs its own PAM stack, so face unlock only happens if Howdy is in `/etc/pam.d/sudo`. caend
-never edits `/etc/pam.d`; to add it yourself (same lines as for polkit in the README: a gate that only
-lets Howdy run on an empty password, then a `sufficient` Howdy line, so misses fall through to the
-password and don't count towards `pam_faillock`):
-
-```sh
-sudo cp /etc/pam.d/sudo /etc/pam.d/sudo.bak
-sudo sed -i '0,/^auth/s|^auth|auth       [success=1 system_err=ignore default=die]  pam_exec.so quiet expose_authtok /usr/bin/grep -qz .\nauth       sufficient   pam_howdy.so\nauth|' /etc/pam.d/sudo
-```
+sudo runs its own PAM stack, so face unlock only happens if Howdy is in `/etc/pam.d/sudo`.
+`sudo caend-face install` adds it there and to `/etc/pam.d/polkit-1` (see the README), as a
+`sufficient` line behind a gate that only lets Howdy run on an empty password. Misses fall through
+to the password and don't count towards `pam_faillock`.
 
 The dialog then asks for the password first; Enter on the empty field (**Use face**) sends an empty
 password, which makes sudo's PAM run Howdy. caend's sudo starts `caend-askpass --face` next to the real

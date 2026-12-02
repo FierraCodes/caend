@@ -1,0 +1,43 @@
+#!/bin/sh
+# Face unlock (Howdy) for admin prompts: pkexec/polkit and sudo, see README and docs/sudo.md
+#   sudo caend-face install     adds Howdy to /etc/pam.d/polkit-1 and /etc/pam.d/sudo, behind a gate that
+#                               only lets it run on an empty password (Enter on the empty field scans)
+#   sudo caend-face uninstall   takes both lines out again
+# Backups of the original files are kept as <file>.bak.
+
+gate='auth       [success=1 system_err=ignore default=die]  pam_exec.so quiet expose_authtok /usr/bin/grep -qz .'
+howdy='auth       sufficient   pam_howdy.so'
+
+[ "$(id -u)" = 0 ] || { echo "Run it with sudo: sudo caend-face ${1:-install}" >&2; exit 1; }
+
+case ${1:-} in
+install)
+    [ -e /usr/lib/security/pam_howdy.so ] || { echo "pam_howdy.so isn't installed: set up Howdy (or howdy-next) and enrol your face first (sudo howdy add)" >&2; exit 1; }
+    # Newer polkit ships its PAM file in /usr/lib/pam.d; a copy in /etc overrides it and survives updates
+    [ -f /etc/pam.d/polkit-1 ] || cp /usr/lib/pam.d/polkit-1 /etc/pam.d/polkit-1 || exit 1
+    for f in /etc/pam.d/polkit-1 /etc/pam.d/sudo; do
+        [ -f "$f.bak" ] || cp "$f" "$f.bak"
+        if ! grep -q '^[[:space:]]*auth.*pam_howdy\.so' "$f"; then
+            sed -i "0,/^auth/s|^auth|$gate\\n$howdy\\nauth|" "$f"
+        elif ! grep -q expose_authtok "$f"; then
+            # Howdy from an older setup scans as soon as the prompt opens: gate it
+            sed -i "0,/^auth.*pam_howdy\\.so/s|^auth.*pam_howdy\\.so|$gate\\n&|" "$f"
+        fi
+        echo "$f: face unlock on (Enter on an empty password scans)"
+    done
+    # A typed password goes through the gate to pam_unix, which must reuse it rather than ask twice
+    grep -qE '^[[:space:]]*auth.*pam_unix\.so.*(try|use)_first_pass' /etc/pam.d/system-auth 2>/dev/null ||
+        echo "Warning: pam_unix in /etc/pam.d/system-auth has no try_first_pass, so a typed password is asked for twice" >&2
+    ;;
+uninstall)
+    for f in /etc/pam.d/polkit-1 /etc/pam.d/sudo; do
+        [ -f "$f" ] || continue
+        sed -i -e '/pam_exec\.so.*expose_authtok.*grep -qz/d' -e '/^[[:space:]]*auth.*pam_howdy\.so/d' "$f"
+        echo "$f: face unlock off"
+    done
+    ;;
+*)
+    sed -n '2,6s/^# \{0,1\}//p' "$0" >&2
+    exit 1
+    ;;
+esac
