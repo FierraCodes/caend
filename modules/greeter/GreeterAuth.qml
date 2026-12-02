@@ -121,10 +121,10 @@ Scope {
     }
 
     function selectUser(index: int): void {
+        userPicked = true; // even re-picking the shown account keeps it over the later defaults
         if (index === userIndex)
             return;
         userIndex = index;
-        userPicked = true;
         saveLast();
         resetSession();
     }
