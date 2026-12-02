@@ -77,3 +77,7 @@ hl.config({ input = { kb_layout = "de" } })
 - It needs the installed shell (`sudo cmake --install build`), not a dev build in your home folder, since
   the `greeter` user can't read your home.
 - From a TTY (Ctrl+Alt+F2), `sudo systemctl disable greetd` and a reboot bring back your old login.
+- greetd fails at boot with `PAM unable to dlopen(...)` and `start-limit-hit`: a module in greetd's PAM stack
+  is missing or can't load its library (e.g. `pam_p11.so` needing `libp11.so.3` after a partial update).
+  `sudo caend-greeter install` checks for this and names the module; reinstall the package that owns it
+  (`pacman -Qo /usr/lib/security/<module>`) or remove its line from the PAM file.

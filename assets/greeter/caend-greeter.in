@@ -75,6 +75,29 @@ sync() {
     return 0
 }
 
+# Prints each PAM module the service's stack (with includes) can't load: a broken one stops greetd at boot
+pam_broken() {
+    f=/etc/pam.d/$1
+    [ -r "$f" ] || f=/usr/lib/pam.d/$1
+    [ -r "$f" ] || return 0
+    # "-type" lines skip missing modules on purpose; [x=y] controls and module args are dropped
+    sed -e 's/#.*//' -e 's/\[[^]]*\]/ctl/' "$f" | while read -r type ctl mod _; do
+        case $type in
+            @include) (pam_broken "$ctl") ;;
+            -*|'') ;;
+            *) if [ "$ctl" = include ] || [ "$ctl" = substack ]; then
+                (pam_broken "$mod")
+            else
+                case $mod in /*) so=$mod ;; *) so=/usr/lib/security/$mod ;; esac
+                if [ ! -e "$so" ]; then echo "$mod (missing, from $f)"
+                elif ldd "$so" 2> /dev/null | grep -q 'not found'; then
+                    echo "$mod (needs $(ldd "$so" | sed -n 's/^[[:space:]]*\([^ ]*\) => not found.*/\1/p' | tr '\n' ' ')from $f)"
+                fi
+            fi ;;
+        esac
+    done | sort -u
+}
+
 install_greeter() {
     [ "$(id -u)" = 0 ] || { echo "Run it with sudo: sudo caend-greeter install" >&2; exit 1; }
     user=${SUDO_USER:-}
@@ -126,6 +149,14 @@ EOF
     fi
 
     runuser -u "$user" -- "$0" sync
+
+    # The greeter itself logs in through greetd-greeter (greetd 0.10+) or greetd
+    broken=$(pam_broken greetd-greeter; pam_broken greetd)
+    if [ -n "$broken" ]; then
+        printf '\nDo NOT enable greetd yet: these PAM modules are broken, so greetd would fail at boot:\n%s\n' "$broken" >&2
+        echo "Reinstall the package that owns each one (pacman -Qo <path>), or remove its line, then rerun this." >&2
+        exit 1
+    fi
 
     cat << EOF
 
