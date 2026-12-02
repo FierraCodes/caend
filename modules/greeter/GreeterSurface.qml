@@ -67,7 +67,8 @@ StyledWindow {
         color: Colours.tPalette.m3surface
         radius: Tokens.rounding.extraLarge * 1.5
         opacity: root.auth.launching ? 0 : 1
-        scale: Math.min(1, root.height * 0.85 / implicitHeight) * (root.auth.launching ? 0.8 : 1)
+        // Same share of the screen everywhere: full size from 1440px tall down, never over 75% of the height
+        scale: Math.min(1, root.height / 1440, root.height * 0.75 / implicitHeight) * (root.auth.launching ? 0.8 : 1)
 
         layer.enabled: true
         layer.effect: MultiEffect {
