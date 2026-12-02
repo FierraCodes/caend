@@ -67,6 +67,7 @@ ShellRoot {
     GameMode {}
     AntiFlashbang {}
     GreeterSync {}
+    SonoraSync {}
     IdleInhibit {}
     IdleMonitors {
         lock: lock
