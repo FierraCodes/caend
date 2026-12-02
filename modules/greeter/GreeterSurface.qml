@@ -18,7 +18,7 @@ StyledWindow {
     id: root
 
     required property GreeterAuth auth
-    // Only one screen takes the keyboard; the others just show the wallpaper
+    // Every screen shows the card (same state), only this one takes the keyboard
     required property bool primary
 
     // The lock components read these from their `lock`
@@ -61,7 +61,6 @@ StyledWindow {
         implicitWidth: column.implicitWidth + Tokens.padding.extraLargeIncreased * 2
         implicitHeight: column.implicitHeight + Tokens.padding.extraLargeIncreased * 2
 
-        visible: root.primary
         color: Colours.tPalette.m3surface
         radius: Tokens.rounding.extraLarge * 1.5
         opacity: root.auth.launching ? 0 : 1
