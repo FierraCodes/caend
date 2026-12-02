@@ -24,9 +24,6 @@ Scope {
             flatpakOut.setText(theme);
     }
 
-    onThemeChanged: write()
-    onFlatpakChanged: write()
-
     function build(text: string): string {
         const c = JSON.parse(text).colours;
         const h = (name, alpha) => `#${c[name]}${alpha ?? ""}`;
@@ -78,6 +75,9 @@ Scope {
             }
         }, null, 2);
     }
+
+    onThemeChanged: write()
+    onFlatpakChanged: write()
 
     FileView {
         path: `${Paths.state}/scheme.json`
