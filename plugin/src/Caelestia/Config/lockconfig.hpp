@@ -17,7 +17,7 @@ class LockConfig : public settings::ObjectNode {
     CONFIG_GLOBAL_PROPERTY(bool, enableFaceAuth, true)
     CONFIG_GLOBAL_ENUM_PROPERTY(FaceAuthProvider, faceAuthProvider, FaceAuthProvider::Howdy)
     CONFIG_GLOBAL_PROPERTY(int, maxFaceAuthTries, 3)
-    CONFIG_GLOBAL_PROPERTY(bool, triggerFaceAuthOnWake, true)
+    CONFIG_GLOBAL_PROPERTY(bool, triggerFaceAuthOnWake, false)
     CONFIG_PROPERTY(bool, hideNotifs, false)
     CONFIG_GLOBAL_PROPERTY(bool, enableSessionControls, false)
     // end4: the lock screen's power buttons only arm an action, which runs after the password is accepted

@@ -166,28 +166,34 @@ screen the keyring is unlocked too.
 ### Face unlock for admin prompts (optional)
 
 The lock screen does face unlock on its own (it ships its own PAM file), but admin prompts
-(pkexec, GParted, the polkit dialog) authenticate through polkit's PAM stack, which caend can't touch.
+(pkexec, GParted, the polkit dialog) authenticate through polkit's PAM stack, which the shell itself can't change.
 To unlock those with your face too, set up [Howdy](https://github.com/boltgolt/howdy) (or `howdy-next`
-from the AUR) and enrol a face first (`sudo howdy add`), then add it to `/etc/pam.d/polkit-1` only:
+from the AUR) and enrol a face first (`sudo howdy add`), then run:
 
 ```sh
-# Newer polkit ships its PAM file in /usr/lib/pam.d; copy it so the edit survives updates
-[ -f /etc/pam.d/polkit-1 ] || sudo cp /usr/lib/pam.d/polkit-1 /etc/pam.d/polkit-1
-sudo cp /etc/pam.d/polkit-1 /etc/pam.d/polkit-1.bak
-sudo sed -i '0,/^auth/s//auth       sufficient   pam_howdy.so\nauth/' /etc/pam.d/polkit-1
+sudo caend-face install
 ```
 
-The file should now start its `auth` lines with `auth sufficient pam_howdy.so`, before the
-`include system-auth` line. caend notices that line and the polkit dialog shows a Face ID-style scan:
-it unlocks by itself when your face is recognised, otherwise it shakes and asks for your password.
-You can type the password while it is still scanning; it is sent as soon as the scan gives up.
+It adds Howdy to `/etc/pam.d/polkit-1` (copied from `/usr/lib/pam.d` first on newer polkit) and
+`/etc/pam.d/sudo`, keeping `.bak` copies, behind a gate that only lets Howdy run on an empty password:
 
-- `sufficient` means a failed or missing face scan is ignored and PAM falls through to the password,
-  and it sits before `pam_faillock`, so face misses never count towards the lockout.
-- Only `polkit-1` changes. `sudo`, your login manager and TTY logins stay password-only, so if anything
-  goes wrong `sudo mv /etc/pam.d/polkit-1.bak /etc/pam.d/polkit-1` puts it back.
-- After a wrong password polkit starts a new attempt, so the face scan runs once more before the
-  password box comes back.
+```
+auth       [success=1 system_err=ignore default=die]  pam_exec.so quiet expose_authtok /usr/bin/grep -qz .
+auth       [success=done new_authtok_reqd=done default=die]  pam_howdy.so
+```
+
+So the polkit dialog asks for your password as usual (with a chime), and pressing Enter on the empty
+field (**Use face**) shows the Face ID-style scan instead. It unlocks when your face is recognised,
+otherwise it shakes and asks for your password again. An existing `auth sufficient pam_howdy.so` line
+from an older setup (which scans as soon as the dialog opens) is replaced by the pair.
+`sudo caend-face uninstall` takes both lines out again.
+
+- A face miss ends that attempt before `pam_unix` and `pam_faillock` (`default=die`), so misses never
+  count towards the lockout; the dialog simply asks again.
+- Only `polkit-1` and `sudo` change. Your login manager and TTY logins stay password-only, so if anything
+  goes wrong `sudo mv /etc/pam.d/polkit-1.bak /etc/pam.d/polkit-1` puts it back (same for `sudo`).
+- The gate needs `pam_unix` with `try_first_pass` in `system-auth` (Arch and CachyOS have it), so a
+  typed password isn't asked for twice. A cancelled dialog stops there and never starts a scan.
 
 ### sudo in the polkit dialog
 
@@ -897,7 +903,7 @@ For example, to automatically hide the bar on the monitor named `DP-1`:
         "enableFaceAuth": true,
         "faceAuthProvider": "Howdy",
         "maxFaceAuthTries": 3,
-        "triggerFaceAuthOnWake": true,
+        "triggerFaceAuthOnWake": false,
         "hideNotifs": false,
         "enableSessionControls": true
     },

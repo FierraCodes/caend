@@ -20,19 +20,18 @@ If the shell isn't running (a TTY, SSH), the helper asks in the terminal instead
 
 ### Face unlock
 
-sudo runs its own PAM stack, so face unlock only happens if Howdy is in `/etc/pam.d/sudo`. caend
-never edits `/etc/pam.d`; to add it yourself (same `sufficient` line as for polkit, so misses fall
-through to the password and don't count towards `pam_faillock`):
+sudo runs its own PAM stack, so face unlock only happens if Howdy is in `/etc/pam.d/sudo`.
+`sudo caend-face install` adds it there and to `/etc/pam.d/polkit-1` (see the README), as a
+Howdy line behind a gate that only lets it run on an empty password. A miss ends that attempt before
+`pam_faillock` sees it, and sudo asks again (it allows 3 attempts, as with wrong passwords).
 
-```sh
-sudo cp /etc/pam.d/sudo /etc/pam.d/sudo.bak
-sudo sed -i '0,/^auth/s//auth       sufficient   pam_howdy.so\nauth/' /etc/pam.d/sudo
-```
+The dialog then asks for the password first; Enter on the empty field (**Use face**) sends an empty
+password, which makes sudo's PAM run Howdy. caend's sudo starts `caend-askpass --face` next to the real
+sudo, which shows the Face ID scan while Howdy looks, the success tick when the command starts, and the
+password field again (saying the face wasn't recognised) once Howdy gives up.
 
-Howdy runs inside sudo before the password prompt, so caend's sudo starts `caend-askpass --face`
-next to the real sudo. It shows the same Face ID scan as the polkit dialog while sudo waits (skipped when
-sudo's timestamp is still fresh), the success tick when the command starts, and the password field
-once Howdy gives up.
+Without the gate line, Howdy runs as soon as sudo starts, and the scan shows straight away instead
+(skipped when sudo's timestamp is still fresh).
 
 ## Setup
 

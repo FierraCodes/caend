@@ -19,6 +19,8 @@ Item {
     }
 
     property int status: FaceScan.Scanning
+    // With Failed: out of tries, so a cross instead of the password hint
+    property bool denied
 
     readonly property bool scanning: status === FaceScan.Scanning
     readonly property real box: 46 // Bracket square
@@ -237,7 +239,7 @@ Item {
     MaterialIcon {
         anchors.centerIn: parent
         animate: true
-        text: root.status === FaceScan.Success ? "check" : root.status === FaceScan.Failed ? "password" : "face"
+        text: root.status === FaceScan.Success ? "check" : root.status === FaceScan.Failed ? (root.denied ? "close" : "password") : "face"
         color: root.fg
         fill: root.status === FaceScan.Success ? 1 : 0
         fontStyle: root.status === FaceScan.Success ? Tokens.font.icon.large : Tokens.font.icon.medium
