@@ -179,17 +179,17 @@ It adds Howdy to `/etc/pam.d/polkit-1` (copied from `/usr/lib/pam.d` first on ne
 
 ```
 auth       [success=1 system_err=ignore default=die]  pam_exec.so quiet expose_authtok /usr/bin/grep -qz .
-auth       sufficient   pam_howdy.so
+auth       [success=done new_authtok_reqd=done default=die]  pam_howdy.so
 ```
 
 So the polkit dialog asks for your password as usual (with a chime), and pressing Enter on the empty
 field (**Use face**) shows the Face ID-style scan instead. It unlocks when your face is recognised,
 otherwise it shakes and asks for your password again. An existing `auth sufficient pam_howdy.so` line
-from an older setup (which scans as soon as the dialog opens) gets the gate added in front of it.
+from an older setup (which scans as soon as the dialog opens) is replaced by the pair.
 `sudo caend-face uninstall` takes both lines out again.
 
-- `sufficient` means a failed or missing face scan is ignored and PAM falls through to the password,
-  and it sits before `pam_faillock`, so face misses never count towards the lockout.
+- A face miss ends that attempt before `pam_unix` and `pam_faillock` (`default=die`), so misses never
+  count towards the lockout; the dialog simply asks again.
 - Only `polkit-1` and `sudo` change. Your login manager and TTY logins stay password-only, so if anything
   goes wrong `sudo mv /etc/pam.d/polkit-1.bak /etc/pam.d/polkit-1` puts it back (same for `sudo`).
 - The gate needs `pam_unix` with `try_first_pass` in `system-auth` (Arch and CachyOS have it), so a

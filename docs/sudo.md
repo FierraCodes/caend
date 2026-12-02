@@ -22,8 +22,8 @@ If the shell isn't running (a TTY, SSH), the helper asks in the terminal instead
 
 sudo runs its own PAM stack, so face unlock only happens if Howdy is in `/etc/pam.d/sudo`.
 `sudo caend-face install` adds it there and to `/etc/pam.d/polkit-1` (see the README), as a
-`sufficient` line behind a gate that only lets Howdy run on an empty password. Misses fall through
-to the password and don't count towards `pam_faillock`.
+Howdy line behind a gate that only lets it run on an empty password. A miss ends that attempt before
+`pam_faillock` sees it, and sudo asks again (it allows 3 attempts, as with wrong passwords).
 
 The dialog then asks for the password first; Enter on the empty field (**Use face**) sends an empty
 password, which makes sudo's PAM run Howdy. caend's sudo starts `caend-askpass --face` next to the real

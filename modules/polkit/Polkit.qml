@@ -184,17 +184,9 @@ Scope {
 
     Connections {
         function onAuthenticationFailed(): void {
-            // Only a failure after you submitted is a wrong password; others are sessions polkit restarted
-            root.failed = root.waiting;
-            root.waiting = false;
-        }
-
-        // With the gate, PAM asks again in the same conversation when the face scan or a typed password
-        // fails (pam_unix try_first_pass), with no authenticationFailed in between
-        function onIsResponseRequiredChanged(): void {
-            if (!root.lastFlow?.isResponseRequired || !root.waiting)
-                return;
-            root.failed = !root.faceRequested;
+            // Only a failure after you submitted is a wrong password; others are sessions polkit restarted.
+            // A face miss fails the attempt too (the gate setup stops there so it never counts towards faillock)
+            root.failed = root.waiting && !root.faceRequested;
             root.waiting = false;
         }
 
