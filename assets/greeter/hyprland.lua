@@ -1,7 +1,7 @@
 -- Hyprland for the caend login screen (runs as greetd's greeter user, no keybinds on purpose).
 -- Copied to /etc/caend-greeter/hyprland.lua by `caend-greeter install`: edit that copy, e.g. for
 -- your keyboard layout (input = { kb_layout = "de" }) so the password is typed the same as in your session.
--- Every monitor at scale 1; the login card shows on all of them
+-- Every monitor at scale 1; at start `caend-greeter ui` also mirrors the others onto the first one
 hl.monitor({
     output   = "",
     mode     = "preferred",

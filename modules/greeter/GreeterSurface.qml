@@ -27,6 +27,51 @@ StyledWindow {
     // Lay the lock's center out at full size; the card is scaled down as a whole to fit short screens instead,
     // since shrinking the center's width alone clips the password placeholder
     readonly property real centerScale: 1
+    // Shown by the lock's Center between the picture and the password field
+    readonly property Component userPicker: Component {
+        ColumnLayout {
+            spacing: 0
+
+            StyledText {
+                Layout.alignment: Qt.AlignHCenter
+                visible: root.auth.users.length === 0
+                text: Tr.tr("No users")
+                color: Colours.palette.m3onSurface
+                font: Tokens.font.title.builders.large.weight(Font.DemiBold).build()
+            }
+
+            // User picker: a dropdown of the accounts (even a lone one, so it's clear who logs in)
+            SplitButton {
+                id: userPicker
+
+                Layout.alignment: Qt.AlignHCenter
+                visible: root.auth.users.length > 0
+
+                type: SplitButton.Tonal
+                active: menuItems[root.auth.userIndex] ?? null
+                menu.onItemSelected: item => root.auth.selectUser((item as UserItem).index)
+                menuItems: userList.instances
+                stateLayer.disabled: true
+
+                // Menu writes `active` on a click, replacing the binding above; follow later index changes too
+                Connections {
+                    function onUserIndexChanged(): void {
+                        userPicker.active = userPicker.menuItems[root.auth.userIndex] ?? null;
+                    }
+
+                    target: root.auth
+                }
+
+                Variants {
+                    id: userList
+
+                    model: root.auth.users
+
+                    UserItem {}
+                }
+            }
+        }
+    }
 
     name: "greeter"
     anchors.top: true
@@ -99,36 +144,6 @@ StyledWindow {
                 lock: root
             }
 
-            StyledText {
-                Layout.alignment: Qt.AlignHCenter
-                visible: root.auth.users.length < 2
-                text: root.auth.user?.displayName ?? Tr.tr("No users")
-                color: Colours.palette.m3onSurface
-                font: Tokens.font.title.builders.large.weight(Font.DemiBold).build()
-            }
-
-            // User picker: one chip per account, the selected one filled
-            RowLayout {
-                Layout.alignment: Qt.AlignHCenter
-                visible: root.auth.users.length > 1
-                spacing: Tokens.spacing.small
-
-                Repeater {
-                    model: root.auth.users
-
-                    IconTextButton {
-                        required property var modelData
-                        required property int index
-
-                        type: IconButton.Tonal
-                        internalChecked: index === root.auth.userIndex
-                        icon: "person"
-                        text: modelData.displayName
-                        onClicked: root.auth.selectUser(index)
-                    }
-                }
-            }
-
             RowLayout {
                 Layout.alignment: Qt.AlignHCenter
                 spacing: Tokens.spacing.medium
@@ -156,5 +171,14 @@ StyledWindow {
                 }
             }
         }
+    }
+
+    component UserItem: MenuItem {
+        required property var modelData
+        readonly property int index: root.auth.users.indexOf(modelData)
+
+        icon: index === root.auth.userIndex ? "check" : ""
+        activeIcon: "person"
+        text: modelData.displayName
     }
 }
