@@ -1,4 +1,5 @@
-#!/usr/bin/env bash
+#!/bin/bash -p
+# -p: like the real sudo, ignore the caller's BASH_ENV, exported functions and SHELLOPTS
 # caend's sudo: first on PATH in the Hyprland session (hypr/hyprland/env.lua), so every sudo, typed or
 # run by a script like cachy-update, asks for its password in the shell's polkit dialog (docs/sudo.md)
 self=$(realpath -- "$0" 2>/dev/null)
@@ -52,6 +53,11 @@ done
 grep -qE '^\s*auth\s.*pam_(howdy|visage)\.so' /etc/pam.d/sudo 2>/dev/null &&
     ( (
         trap - INT
+        # Don't keep the caller's other fds (flock locks, pipes) open after sudo is gone
+        for fd in /proc/self/fd/*; do
+            fd=${fd##*/}
+            [ "$fd" -gt 2 ] && [ "$fd" != 255 ] && eval "exec $fd>&-"
+        done 2>/dev/null
         exec "$SUDO_ASKPASS" --face $$ </dev/null >/dev/null 2>&1
     ) & )
 exec "$real" -A "$@"
