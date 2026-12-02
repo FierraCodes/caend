@@ -9,7 +9,8 @@ ColumnLayout {
     id: root
 
     required property var lock
-    readonly property real centerScale: Math.min(1, (lock.screen?.height ?? 1440) / 1440)
+    // The greeter sets lock.centerScale to lay out at full size and scale its whole card instead
+    readonly property real centerScale: lock.centerScale ?? Math.min(1, (lock.screen?.height ?? 1440) / 1440)
     readonly property int centerWidth: Tokens.sizes.lock.centerWidth * centerScale
 
     Layout.preferredWidth: centerWidth
