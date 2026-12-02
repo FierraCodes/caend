@@ -34,9 +34,9 @@ if [ "${1:-}" = --face ]; then
     # after an empty answer; without it, Howdy runs as soon as sudo starts
     gated=0
     grep -qE '^\s*auth\s.*pam_exec\.so.*expose_authtok.*grep -qz' /etc/pam.d/sudo 2>/dev/null && gated=1
-    shown=0 scanning=0 asked=0 ticks=0
+    shown=0 scanning=0 asked=0 ticks=0 attempts=0 askpid=
     while [ -d "/proc/$sudo_pid" ] && [ "$ticks" -lt 6600 ]; do
-        kids=$(ps -o comm=,args= --ppid "$sudo_pid")
+        kids=$(ps -o pid=,comm=,args= --ppid "$sudo_pid")
         # Not the command: the askpass helper (a script, so match its path in args, comm is its interpreter),
         # Howdy, the gate's grep, and reaped children lingering as <defunct>
         if grep -vE "caend-askpass|$howdy|grep -qz \.\$|<defunct>" <<<"$kids" | grep -q .; then
@@ -45,8 +45,11 @@ if [ "${1:-}" = --face ]; then
             scanning=0
             break
         fi
-        if grep -q 'caend-askpass' <<<"$kids"; then
-            # sudo is asking for the password: the dialog shows the field (and why, if the scan just failed)
+        pid=$(awk '/caend-askpass/ { print $1; exit }' <<<"$kids")
+        if [ -n "$pid" ]; then
+            # sudo is asking for the password: the dialog shows the field (and why, if the scan just failed).
+            # Each new helper is one of sudo's tries (with the gate, a face miss uses one too)
+            [ "$pid" != "$askpid" ] && attempts=$((attempts + 1)) askpid=$pid
             asked=1 scanning=0
         elif [ "$scanning" = 0 ] && { grep -qE "$howdy" <<<"$kids" || { [ "$gated" = 0 ] && [ "$asked" = 0 ] && [ "$ticks" -ge 6 ]; }; }; then
             # Show the scan as soon as Howdy's matcher runs (a quick match can beat any delay), or, without the
@@ -61,8 +64,10 @@ if [ "${1:-}" = --face ]; then
         ticks=$((ticks + 1))
     done
     # sudo ended between two polls while scanning: Howdy matched and a quick command (e.g. sudo true)
-    # already ran, unless sudo was interrupted during the scan
-    if [ "$scanning" = 1 ] && [ "$interrupted" = 0 ] && [ ! -d "/proc/$sudo_pid" ]; then
+    # already ran, unless sudo was interrupted during the scan, or that scan was sudo's last try and missed.
+    # shortcut: assumes sudo's default passwd_tries=3 (sudoers is root-only); on the last try a match whose
+    # command ends between polls gets no tick, a miss never gets one
+    if [ "$scanning" = 1 ] && [ "$interrupted" = 0 ] && [ "$attempts" -lt 3 ] && [ ! -d "/proc/$sudo_pid" ]; then
         ipc faceOk
     fi
     [ "$shown" = 1 ] && ipc done
