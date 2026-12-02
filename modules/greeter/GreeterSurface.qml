@@ -24,6 +24,9 @@ StyledWindow {
     // The lock components read these from their `lock`
     readonly property GreeterAuth pam: auth
     readonly property bool unlocking: auth.launching
+    // Lay the lock's center out at full size; the card is scaled down as a whole to fit short screens instead,
+    // since shrinking the center's width alone clips the password placeholder
+    readonly property real centerScale: 1
 
     name: "greeter"
     anchors.top: true
@@ -64,7 +67,7 @@ StyledWindow {
         color: Colours.tPalette.m3surface
         radius: Tokens.rounding.extraLarge * 1.5
         opacity: root.auth.launching ? 0 : 1
-        scale: root.auth.launching ? 0.8 : 1
+        scale: Math.min(1, root.height * 0.85 / implicitHeight) * (root.auth.launching ? 0.8 : 1)
 
         layer.enabled: true
         layer.effect: MultiEffect {
