@@ -12,6 +12,20 @@ Scope {
     id: root
 
     readonly property string configHome: Quickshell.env("XDG_CONFIG_HOME") || `${Paths.home}/.config`
+    readonly property string flatpakConfig: `${Paths.home}/.var/app/io.github.nolight132.sonora/config/sonora`
+    property string theme
+    property bool flatpak
+
+    function write(): void {
+        if (!theme)
+            return;
+        out.setText(theme);
+        if (flatpak)
+            flatpakOut.setText(theme);
+    }
+
+    onThemeChanged: write()
+    onFlatpakChanged: write()
 
     function build(text: string): string {
         const c = JSON.parse(text).colours;
@@ -72,7 +86,7 @@ Scope {
         onFileChanged: reload()
         onLoaded: {
             try {
-                out.setText(root.build(text()));
+                root.theme = root.build(text());
             } catch (e) {
                 console.warn("SonoraSync: cannot build theme:", e);
             }
@@ -83,6 +97,24 @@ Scope {
         id: out
 
         path: `${root.configHome}/sonora/themes/caend.json`
+        printErrors: false
+    }
+
+    // The Flatpak build keeps its config in its sandbox. Only write there once it has run,
+    // so non-Flatpak setups don't get an empty ~/.var/app folder.
+    // shortcut: a Flatpak first run after shell start is only seen on the next shell restart.
+    FileView {
+        path: `${root.flatpakConfig}/settings.json`
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: root.flatpak = true
+    }
+
+    FileView {
+        id: flatpakOut
+
+        path: `${root.flatpakConfig}/themes/caend.json`
         printErrors: false
     }
 }
