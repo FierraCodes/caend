@@ -143,6 +143,8 @@ Scope {
             root.promptPending = true;
             if (root.wantRespond)
                 root.respond();
+            else
+                root.passwd.active = false; // A follow-up prompt (e.g. OTP) needs fresh input
         }
 
         function onAuthFailure(message: string): void {
