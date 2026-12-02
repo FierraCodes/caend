@@ -107,24 +107,23 @@ StyledWindow {
                 font: Tokens.font.title.builders.large.weight(Font.DemiBold).build()
             }
 
-            // User picker: one chip per account (even a lone one, so it's clear who logs in), the selected one filled
-            RowLayout {
+            // User picker: a dropdown of the accounts (even a lone one, so it's clear who logs in)
+            SplitButton {
                 Layout.alignment: Qt.AlignHCenter
-                spacing: Tokens.spacing.small
+                visible: root.auth.users.length > 0
 
-                Repeater {
+                type: SplitButton.Tonal
+                active: menuItems[root.auth.userIndex] ?? null
+                menu.onItemSelected: item => root.auth.selectUser((item as UserItem).index)
+                menuItems: userList.instances
+                stateLayer.disabled: true
+
+                Variants {
+                    id: userList
+
                     model: root.auth.users
 
-                    IconTextButton {
-                        required property var modelData
-                        required property int index
-
-                        type: IconButton.Tonal
-                        internalChecked: index === root.auth.userIndex
-                        icon: "person"
-                        text: modelData.displayName
-                        onClicked: root.auth.selectUser(index)
-                    }
+                    UserItem {}
                 }
             }
 
@@ -155,5 +154,14 @@ StyledWindow {
                 }
             }
         }
+    }
+
+    component UserItem: MenuItem {
+        required property var modelData
+        readonly property int index: root.auth.users.indexOf(modelData)
+
+        icon: index === root.auth.userIndex ? "check" : ""
+        activeIcon: "person"
+        text: modelData.displayName
     }
 }
