@@ -13,6 +13,7 @@ Scope {
 
     readonly property string configHome: Quickshell.env("XDG_CONFIG_HOME") || `${Paths.home}/.config`
     readonly property string flatpakConfig: `${Paths.home}/.var/app/io.github.nolight132.sonora/config/sonora`
+    readonly property list<string> flatpakInstalls: [`${Quickshell.env("XDG_DATA_HOME") || `${Paths.home}/.local/share`}/flatpak/app/io.github.nolight132.sonora`, "/var/lib/flatpak/app/io.github.nolight132.sonora"]
     property string theme
     property bool flatpak
 
@@ -100,15 +101,28 @@ Scope {
         printErrors: false
     }
 
-    // The Flatpak build keeps its config in its sandbox. Only write there once it has run,
-    // so non-Flatpak setups don't get an empty ~/.var/app folder.
-    // shortcut: a Flatpak first run after shell start is only seen on the next shell restart.
-    FileView {
-        path: `${root.flatpakConfig}/settings.json`
-        watchChanges: true
-        printErrors: false
-        onFileChanged: reload()
-        onLoaded: root.flatpak = true
+    // The Flatpak build keeps its config in its sandbox. Write there only while it is installed
+    // (per-user or system-wide), so other setups don't get an empty ~/.var/app folder.
+    // Watching the install folders catches an install made while the shell runs.
+    Process {
+        id: flatpakProbe
+
+        running: true
+        command: ["sh", "-c", "test -d \"$1\" || test -d \"$2\"", "sh", root.flatpakInstalls[0], root.flatpakInstalls[1]]
+        onExited: code => root.flatpak = code === 0
+    }
+
+    Variants {
+        model: root.flatpakInstalls
+
+        FileView {
+            required property string modelData
+
+            path: modelData
+            watchChanges: true
+            printErrors: false
+            onFileChanged: flatpakProbe.running = true
+        }
     }
 
     FileView {
