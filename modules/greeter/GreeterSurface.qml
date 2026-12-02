@@ -101,16 +101,15 @@ StyledWindow {
 
             StyledText {
                 Layout.alignment: Qt.AlignHCenter
-                visible: root.auth.users.length < 2
-                text: root.auth.user?.displayName ?? Tr.tr("No users")
+                visible: root.auth.users.length === 0
+                text: Tr.tr("No users")
                 color: Colours.palette.m3onSurface
                 font: Tokens.font.title.builders.large.weight(Font.DemiBold).build()
             }
 
-            // User picker: one chip per account, the selected one filled
+            // User picker: one chip per account (even a lone one, so it's clear who logs in), the selected one filled
             RowLayout {
                 Layout.alignment: Qt.AlignHCenter
-                visible: root.auth.users.length > 1
                 spacing: Tokens.spacing.small
 
                 Repeater {
