@@ -14,7 +14,8 @@ real=${real:-/usr/bin/sudo}
 
 # Only with the dialog's helper in a graphical session, and not when the caller chose how sudo
 # authenticates (-S reads stdin, -n never asks, -A is already there)
-[ -n "${SUDO_ASKPASS:-}" ] && [ -n "${WAYLAND_DISPLAY:-}" ] || exec "$real" "$@"
+# A missing helper (e.g. a moved dev checkout) would make sudo -A fail outright, so ask like plain sudo then
+[ -x "${SUDO_ASKPASS:-}" ] && [ -n "${WAYLAND_DISPLAY:-}" ] || exec "$real" "$@"
 skip=0
 for a in "$@"; do
     if [ "$skip" = 1 ]; then

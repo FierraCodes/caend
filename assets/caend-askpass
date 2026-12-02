@@ -11,9 +11,10 @@ set -u
 if [ "${1:-}" = --face ]; then
     exec 2>/dev/null # Runs behind the user's prompt, so keep it quiet
     ipc() { qs -c caelestia ipc call sudo "$@" >/dev/null; }
-    # Ctrl+C reaches this too (same process group as sudo): sudo was interrupted, so no success tick
+    # Ctrl+C, a closed terminal or a kill of the job reach this too (same process group as sudo):
+    # sudo was interrupted, so no success tick, but keep going to send done and not leave the scan up
     interrupted=0
-    trap 'interrupted=1' INT
+    trap 'interrupted=1' INT HUP TERM
     sudo_pid=
     for _ in 1 2 3 4 5 6 7 8 9 10; do
         if [ "$(cat "/proc/${2:?}/comm" 2>/dev/null)" = sudo ]; then
