@@ -69,7 +69,8 @@ endif()
 
 if("shell" IN_LIST ENABLE_MODULES)
     foreach(dir assets components daemons modules services utils)
-        install(DIRECTORY ${dir} DESTINATION "${INSTALL_QSCONFDIR}")
+        # *.in are configure_file templates (assets/greeter/caend-greeter.in), installed elsewhere
+        install(DIRECTORY ${dir} DESTINATION "${INSTALL_QSCONFDIR}" PATTERN "*.in" EXCLUDE)
     endforeach()
 
     install(PROGRAMS assets/wrap_term_launch.sh DESTINATION "${INSTALL_QSCONFDIR}/assets")

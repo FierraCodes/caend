@@ -25,6 +25,16 @@ The installer:
   `greeter` user),
 - copies the greeter's compositor config to `/etc/caend-greeter/`.
 
+## Try it first
+
+You can try the real login screen on a spare TTY without enabling anything. Log out first (a second session
+of the same user fights the first one over its user services), then from a TTY:
+
+```sh
+printf '[terminal]\nvt = 5\n[default_session]\ncommand = "caend-greeter"\nuser = "greeter"\n' > /tmp/greetd-test.toml
+sudo greetd --config /tmp/greetd-test.toml
+```
+
 ## How it works
 
 greetd runs `caend-greeter` as its `greeter` user. That starts a bare Hyprland (or niri, if Hyprland isn't
