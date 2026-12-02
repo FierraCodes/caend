@@ -50,7 +50,8 @@ done
 # watching this PID, which the exec below turns into sudo (a child of $PPID). sudo keeps this PID, so signals, exit status and
 # job control are exactly sudo's. The helper is double-forked (not sudo's child), kept off the caller's
 # stdin/stdout so $(sudo ...) and pipes don't wait for it, and gets Ctrl+C back (async jobs ignore SIGINT)
-grep -qE '^\s*auth\s.*pam_(howdy|visage)\.so' /etc/pam.d/sudo 2>/dev/null &&
+[ "${SUDO_ASKPASS##*/}" = caend-askpass ] &&
+    grep -qE '^\s*auth\s.*pam_(howdy|visage)\.so' /etc/pam.d/sudo 2>/dev/null &&
     ( (
         trap - INT
         # Don't keep the caller's other fds (flock locks, pipes) open after sudo is gone

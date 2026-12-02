@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash -p
 # sudo askpass helper (SUDO_ASKPASS): asks for the password in caend's polkit dialog.
 # Prints the password on stdout for sudo; exits 1 when cancelled.
 # Falls back to the terminal when the shell is not running (e.g. a TTY or SSH session).
@@ -26,9 +26,6 @@ if [ "${1:-}" = --face ]; then
         sleep 0.05
     done
     [ -n "$sudo_pid" ] || exit 0
-    command=$(tr '\0' ' ' <"/proc/$sudo_pid/cmdline" 2>/dev/null)
-    command=${command% }
-    command=${command/#*sudo -A /sudo }
 
     # shortcut: polls sudo's children every 0.05s while it lives (max ~5.5 min); sudo has no event to wait on
     shown=0 asked=0 ticks=0
@@ -45,7 +42,10 @@ if [ "${1:-}" = --face ]; then
         # Show the scan as soon as Howdy's matcher runs (a quick match can beat any delay), or once sudo
         # lingers; a cached sudo timestamp starts the command at once and never gets here
         if [ "$shown" = 0 ] && [ "$asked" = 0 ] && { grep -qE 'lib/(security/)?howdy/' <<<"$kids" || [ "$ticks" -ge 6 ]; }; then
-            ipc scan "$command"
+            # Read here, not at start: until caend's sudo execs the real one, this PID is still the script
+            command=$(tr '\0' ' ' <"/proc/$sudo_pid/cmdline" 2>/dev/null)
+            command=${command% }
+            ipc scan "${command/#*sudo -A /sudo }"
             shown=1
         fi
         sleep 0.05
