@@ -168,7 +168,8 @@ Scope {
             const env = ["XDG_SESSION_TYPE=wayland"];
             if (root.session.desktopNames)
                 env.push(`XDG_CURRENT_DESKTOP=${root.session.desktopNames}`, `XDG_SESSION_DESKTOP=${root.session.desktopNames.split(":")[0]}`);
-            Greetd.launch(["sh", "-c", `exec ${root.session.exec}`], env, true);
+            // The session's own output goes to ~/.cache/caend-session.log, so a session that dies at once can be debugged
+            Greetd.launch(["sh", "-c", `mkdir -p "$HOME/.cache"; exec ${root.session.exec} > "$HOME/.cache/caend-session.log" 2>&1`], env, true);
         }
 
         target: Greetd
