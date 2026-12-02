@@ -92,9 +92,11 @@ install_greeter() {
     install -d -o "$user" -g greeter -m 2750 "$sync_dir"
 
     cfg=/etc/greetd/config.toml
-    [ -f "$cfg" ] && ! grep -q caend-greeter "$cfg" && cp "$cfg" "$cfg.bak" && echo "Backed up $cfg to $cfg.bak"
-    mkdir -p /etc/greetd
-    cat > "$cfg" << 'EOF'
+    # Already pointing at caend-greeter (e.g. rerun for --face): keep it, with any edits made since
+    if ! grep -qs caend-greeter "$cfg"; then
+        [ -f "$cfg" ] && cp "$cfg" "$cfg.bak" && echo "Backed up $cfg to $cfg.bak"
+        mkdir -p /etc/greetd
+        cat > "$cfg" << 'EOF'
 [terminal]
 vt = 1
 
@@ -102,6 +104,7 @@ vt = 1
 command = "caend-greeter"
 user = "greeter"
 EOF
+    fi
 
     pam=/etc/pam.d/greetd
     if [ -f "$pam" ]; then
