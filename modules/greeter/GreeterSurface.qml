@@ -52,6 +52,10 @@ StyledWindow {
                 menu.onItemSelected: item => root.auth.selectUser((item as UserItem).index)
                 menuItems: userList.instances
                 stateLayer.disabled: true
+                // The menu sits on the window over the layered card and wallpaper: drawn on its own (Menu drops its
+                // layer once fully open) it vanished behind them on the login screen, so keep it layered and on top
+                menu.layer.enabled: true
+                menu.z: 1
 
                 // Menu writes `active` on a click, replacing the binding above; follow later index changes too
                 Connections {
