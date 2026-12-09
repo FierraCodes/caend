@@ -39,16 +39,14 @@ Singleton {
     readonly property var niriWindows: niri.windows
     readonly property list<string> niriKbNames: niri.kbNames
     readonly property int niriKbIdx: niri.kbIdx
-    readonly property int activeWsId: isHyprland ? Hypr.activeWsId : (niri.focusedWorkspace?.id ?? 1)
+    readonly property int activeWsId: isHyprland ? Hypr.activeWsNumber : (niri.focusedWorkspace?.id ?? 1)
     readonly property string focusedOutput: isHyprland ? (Hypr.focusedMonitor?.name ?? "") : (niri.focusedWorkspace?.output ?? "")
 
     // True if the focused output's visible workspace has a fullscreen window
     readonly property bool focusedHasFullscreen: {
         if (!isHyprland)
             return false; // shortcut: niri IPC has no fullscreen flag yet, add when it does
-        const monitor = Hypr.focusedMonitor;
-        const specialName = monitor?.lastIpcObject.specialWorkspace?.name;
-        const ws = specialName ? Hypr.workspaces.values.find(w => w.name === specialName) : monitor?.activeWorkspace;
+        const ws = Hypr.focusedSpecialWorkspace ?? Hypr.focusedMonitor?.activeWorkspace;
         return ws?.toplevels.values.some(t => t.lastIpcObject.fullscreen > 1) ?? false;
     }
 
@@ -94,7 +92,7 @@ Singleton {
     function focusWorkspaceRelative(delta: int): void {
         if (isHyprland) {
             const r = `r${delta < 0 ? "-" : "+"}1`;
-            Hypr.dispatch(Hypr.usingLua ? `hl.dsp.focus({ workspace = "${r}" })` : `workspace ${r}`);
+            Hypr.focusWorkspace(r);
         } else if (isNiri) {
             niriAction([delta < 0 ? "focus-workspace-up" : "focus-workspace-down"]);
         }
@@ -107,7 +105,7 @@ Singleton {
 
     function setDpms(on: bool): void {
         if (isHyprland)
-            Hypr.dispatch(Hypr.usingLua ? `hl.dsp.dpms({ action = "${on ? "enable" : "disable"}" })` : `dpms ${on ? "on" : "off"}`);
+            Hypr.dispatch(`hl.dsp.dpms({ action = "${on ? "enable" : "disable"}" })`);
         else if (isNiri)
             niriAction([on ? "power-on-monitors" : "power-off-monitors"]);
     }

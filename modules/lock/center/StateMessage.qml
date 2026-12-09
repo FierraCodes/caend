@@ -15,11 +15,11 @@ Item {
     readonly property string msg: {
         // Errors
         if (pam.fprint.state === Pam.Error)
-            return Tr.tr("FP ERROR: %1").arg(pam.fprint.message);
+            return Tr.tr("FP ERROR: %1").arg(pam.fprint.message || pam.fprint.errorMessage);
         if (pam.face.state === Pam.Error)
-            return Tr.tr("FACE ERROR: %1").arg(pam.face.message);
+            return Tr.tr("FACE ERROR: %1").arg(pam.face.message || pam.face.errorMessage);
         if (pam.state === Pam.Error)
-            return Tr.tr("PW ERROR: %1").arg(pam.passwd.message);
+            return Tr.tr("PW ERROR: %1").arg(pam.lockMessage || pam.passwordErrorMessage);
 
         // Fprint/face fail
         if (pam.state !== Pam.MaxTries) {
@@ -42,7 +42,7 @@ Item {
             // TRANSLATORS: %1 = a power action such as "shut down"
             return Tr.tr("Enter your password to %1").arg(pam.pendingPowerName);
 
-        if (pam.lockMessage) // Password max tries message
+        if (pam.lockMessage) // Message from PAM, e.g. account locked
             return pam.lockMessage;
 
         // Password fail

@@ -31,7 +31,7 @@ Singleton {
     }
 
     function moveToSpecial(address: string, name: string): void {
-        Hypr.dispatch(Hypr.usingLua ? `hl.dsp.window.move({ window = "address:0x${address}", workspace = "special:${name}", follow = false })` : `movetoworkspacesilent special:${name},address:0x${address}`);
+        Hypr.dispatch(`hl.dsp.window.move({ window = "address:0x${address}", workspace = ${Hypr.luaString(`special:${name}`)}, follow = false })`);
     }
 
     // Apps closed to the tray have no window, and launching them again usually just exits

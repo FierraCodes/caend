@@ -114,12 +114,14 @@ GridLayout {
             // Workspace scroll
             if (Compositor.isHyprland) {
                 const mon = Hypr.monitorFor(screen);
-                const specialWs = mon?.lastIpcObject.specialWorkspace.name;
-                if (specialWs?.length > 0) {
-                    Compositor.toggleSpecial(specialWs.slice(8));
+                if (!mon || angleDelta.y === 0)
+                    return;
+                const specialWs = Hypr.specialWorkspaceFor(mon);
+                if (specialWs) {
+                    Compositor.toggleSpecial(specialWs.name);
                     return;
                 }
-                if (angleDelta.y > 0 && !(mon?.activeWorkspace?.id > 1))
+                if (angleDelta.y > 0 && mon.activeWorkspace?.address === "1")
                     return;
             }
             Compositor.focusWorkspaceRelative(angleDelta.y > 0 ? -1 : 1);
