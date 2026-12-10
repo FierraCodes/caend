@@ -18,18 +18,6 @@ ColumnLayout {
     readonly property var props: modelData.state
     readonly property int box: props.optionsBoxVisible ?? 0
 
-    function act(action: string, value: int): void {
-        BudsLink.uiAction(modelData.path, action, value);
-    }
-
-    // Non-empty entries of config[prefix + "1" + suffix] .. [prefix + "4" + suffix]
-    function names(prefix: string, suffix: string): list<string> {
-        const out = [];
-        for (let i = 1; i <= 4; i++)
-            out.push(config[`${prefix}${i}${suffix}`] ?? "");
-        return out;
-    }
-
     readonly property string batteryText: {
         const dual = !!config.battery2Icon;
         const labels = [dual ? Tr.trCtx("L", "left earbud") : "", dual ? Tr.trCtx("R", "right earbud") : "", Tr.trCtx("Case", "earbud case")];
@@ -42,6 +30,18 @@ ColumnLayout {
             parts.push(`${labels[i - 1]} ${level}%${status === "charging" ? "+" : ""}`.trim());
         }
         return parts.join(" · ");
+    }
+
+    function act(action: string, value: int): void {
+        BudsLink.uiAction(modelData.path, action, value);
+    }
+
+    // config[prefix + "1" + suffix] .. [prefix + "4" + suffix], "" where unset
+    function names(prefix: string, suffix: string): list<string> {
+        const out = [];
+        for (let i = 1; i <= 4; i++)
+            out.push(config[`${prefix}${i}${suffix}`] ?? "");
+        return out;
     }
 
     spacing: Tokens.spacing.small
