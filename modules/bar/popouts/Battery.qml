@@ -114,24 +114,35 @@ Column {
         service: HidBattery
     }
 
+    // Peripherals UPower knows (Bluetooth/BLE, Logitech receivers...) plus the hidraw ones.
+    // Called from the Repeater's binding, so it re-runs when any device or reading changes.
+    function peripherals(): var {
+        const rows = [];
+        for (const d of UPower.devices.values) {
+            if (d.powerSupply || !d.isPresent || d.type === UPowerDeviceType.LinePower)
+                continue;
+            rows.push({
+                icon: root.deviceIcon(d.type),
+                name: d.model || UPowerDeviceType.toString(d.type),
+                percent: Math.round(d.percentage * 100),
+                charging: d.state === UPowerDeviceState.Charging,
+                wired: false
+            });
+        }
+        for (const d of HidBattery.devices) {
+            rows.push({
+                icon: "mouse",
+                name: Tr.tr("Mouse"),
+                percent: d.percent,
+                charging: d.charging,
+                wired: d.wired
+            });
+        }
+        return rows;
+    }
+
     Repeater {
-        // Peripherals UPower knows (Bluetooth/BLE, Logitech receivers...) plus the hidraw ones
-        model: [
-            ...UPower.devices.values.filter(d => !d.powerSupply && d.isPresent && d.type !== UPowerDeviceType.LinePower).map(d => ({
-                        icon: root.deviceIcon(d.type),
-                        name: d.model || UPowerDeviceType.toString(d.type),
-                        percent: Math.round(d.percentage * 100),
-                        charging: d.state === UPowerDeviceState.Charging,
-                        wired: false
-                    })),
-            ...HidBattery.devices.map(d => ({
-                        icon: "mouse",
-                        name: Tr.tr("Mouse"),
-                        percent: d.percent,
-                        charging: d.charging,
-                        wired: d.wired
-                    }))
-        ]
+        model: root.peripherals()
 
         Row {
             id: peripheral

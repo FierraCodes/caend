@@ -41,9 +41,11 @@ QByteArray readSys(const QString& path) {
 QList<Node> listNodes() {
     QList<Node> nodes;
     const QDir dir(u"/sys/class/hidraw"_s);
-    for (const auto& name : dir.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+    const auto names = dir.entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+    for (const auto& name : names) {
         const QString sys = dir.filePath(name) + u"/device"_s;
-        for (const auto& line : readSys(sys + u"/uevent"_s).split('\n')) {
+        const auto lines = readSys(sys + u"/uevent"_s).split('\n');
+        for (const auto& line : lines) {
             // HID_ID=<bus>:<vid>:<pid>, all hex
             if (!line.startsWith("HID_ID=")) {
                 continue;
@@ -54,9 +56,12 @@ QList<Node> listNodes() {
             }
             // The interface number lives on the USB interface, the HID device's parent
             const QString usbIface = QFileInfo(QFileInfo(sys).canonicalFilePath()).path();
-            nodes.append({ u"/dev/"_s + name, static_cast<quint16>(ids[1].toUInt(nullptr, 16)),
-                static_cast<quint16>(ids[2].toUInt(nullptr, 16)),
-                readSys(usbIface + u"/bInterfaceNumber"_s).toInt(nullptr, 16) });
+            nodes.append({
+                .dev = u"/dev/"_s + name,
+                .vid = static_cast<quint16>(ids[1].toUInt(nullptr, 16)),
+                .pid = static_cast<quint16>(ids[2].toUInt(nullptr, 16)),
+                .iface = readSys(usbIface + u"/bInterfaceNumber"_s).toInt(nullptr, 16),
+            });
             break;
         }
     }
@@ -74,7 +79,7 @@ std::optional<Reading> exchange(const QString& dev, const QByteArray& req, int t
     if (::write(fd, req.constData(), static_cast<size_t>(req.size())) == req.size()) {
         const QDeadlineTimer deadline(timeoutMs);
         std::array<uchar, 64> buf{};
-        pollfd pfd{ fd, POLLIN, 0 };
+        pollfd pfd{ .fd = fd, .events = POLLIN, .revents = 0 };
         while (!out && !deadline.hasExpired()) {
             if (::poll(&pfd, 1, static_cast<int>(deadline.remainingTime())) <= 0) {
                 break;
@@ -108,7 +113,7 @@ std::optional<QVariantMap> readMouse(QList<Node> nodes) {
     req[1] = 0x04; // battery
     req[16] = static_cast<char>(0x55 - 0x08 - 0x04);
 
-    for (const auto& n : nodes) {
+    for (const auto& n : std::as_const(nodes)) {
         const auto r = exchange(n.dev, req, 300, [](const auto& b, size_t len) -> std::optional<Reading> {
             uchar sum = 0;
             for (size_t i = 0; i < 17; ++i) {
@@ -116,13 +121,17 @@ std::optional<QVariantMap> readMouse(QList<Node> nodes) {
             }
             // > 100 is garbage (asleep / error), treat it as no answer
             if (len == 17 && b[0] == 0x08 && b[1] == 0x04 && sum == 0x55 && b[6] <= 100) {
-                return Reading{ b[6], b[7] != 0 };
+                return Reading{ .percent = b[6], .charging = b[7] != 0 };
             }
             return std::nullopt;
         });
         if (r) {
-            return QVariantMap{ { u"kind"_s, u"mouse"_s }, { u"percent"_s, r->percent }, { u"charging"_s, r->charging },
-                { u"wired"_s, n.pid != k_atkDonglePid } };
+            return QVariantMap{
+                { u"kind"_s, u"mouse"_s },
+                { u"percent"_s, r->percent },
+                { u"charging"_s, r->charging },
+                { u"wired"_s, n.pid != k_atkDonglePid },
+            };
         }
     }
     return std::nullopt;
