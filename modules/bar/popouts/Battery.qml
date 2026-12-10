@@ -83,13 +83,55 @@ Column {
         }
     }
 
-    // Mouse battery UPower can't see, read each time the popout opens
+    function deviceIcon(type: int): string {
+        switch (type) {
+        case UPowerDeviceType.Mouse:
+            return "mouse";
+        case UPowerDeviceType.Keyboard:
+            return "keyboard";
+        case UPowerDeviceType.Headset:
+        case UPowerDeviceType.Headphones:
+            return "headphones";
+        case UPowerDeviceType.GamingInput:
+            return "sports_esports";
+        case UPowerDeviceType.Phone:
+            return "smartphone";
+        case UPowerDeviceType.Tablet:
+            return "tablet";
+        case UPowerDeviceType.Pen:
+            return "stylus";
+        case UPowerDeviceType.Speakers:
+            return "speaker";
+        case UPowerDeviceType.Wearable:
+            return "watch";
+        default:
+            return "devices_other";
+        }
+    }
+
+    // ATK mouse over hidraw, read each time the popout opens (UPower can't see it)
     ServiceRef {
         service: HidBattery
     }
 
     Repeater {
-        model: HidBattery.devices
+        // Peripherals UPower knows (Bluetooth/BLE, Logitech receivers...) plus the hidraw ones
+        model: [
+            ...UPower.devices.values.filter(d => !d.powerSupply && d.isPresent && d.type !== UPowerDeviceType.LinePower).map(d => ({
+                        icon: root.deviceIcon(d.type),
+                        name: d.model || UPowerDeviceType.toString(d.type),
+                        percent: Math.round(d.percentage * 100),
+                        charging: d.state === UPowerDeviceState.Charging,
+                        wired: false
+                    })),
+            ...HidBattery.devices.map(d => ({
+                        icon: "mouse",
+                        name: Tr.tr("Mouse"),
+                        percent: d.percent,
+                        charging: d.charging,
+                        wired: d.wired
+                    }))
+        ]
 
         Row {
             id: peripheral
@@ -99,21 +141,27 @@ Column {
             spacing: Tokens.spacing.small
 
             MaterialIcon {
+                id: kindIcon
+
                 anchors.verticalCenter: parent.verticalCenter
-                text: "mouse"
+                text: peripheral.modelData.icon
             }
 
             StyledText {
                 anchors.verticalCenter: parent.verticalCenter
+                // Long Bluetooth names would push past the popout
+                width: Math.min(implicitWidth, root.width - kindIcon.implicitWidth - batteryIcon.implicitWidth - peripheral.spacing * 2)
+                elide: Text.ElideRight
                 text: {
                     const d = peripheral.modelData;
-                    const name = Tr.tr("Mouse");
                     const state = d.charging ? Tr.trCtx(" (charging)", "peripheral battery") : d.wired ? Tr.trCtx(" (wired)", "peripheral battery") : "";
-                    return Tr.trCtx("%1: %2%", "peripheral battery: name, percent").arg(name).arg(d.percent) + state;
+                    return Tr.trCtx("%1: %2%", "peripheral battery: name, percent").arg(d.name).arg(d.percent) + state;
                 }
             }
 
             MaterialIcon {
+                id: batteryIcon
+
                 anchors.verticalCenter: parent.verticalCenter
                 text: Icons.getBatteryIcon(peripheral.modelData.percent / 100, peripheral.modelData.charging)
                 color: !peripheral.modelData.charging && peripheral.modelData.percent <= 20 ? Colours.palette.m3error : Colours.palette.m3onSurfaceVariant
