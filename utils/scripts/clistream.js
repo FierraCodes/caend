@@ -49,11 +49,12 @@ function parseLine(format, line, seenTools) {
 }
 
 // Full argv for one turn: binary, resume args (when a session exists), full access args, then the command's
-// args with {PROMPT} filled in (the prompt is appended when no arg has the placeholder).
+// args with {PROMPT} filled in. Without the placeholder the prompt is appended after "--", so a message
+// starting with "-" is never read as a flag.
 function buildCommand(backend, prompt, session) {
     const args = backend.command.slice(1).map(a => a.split("{PROMPT}").join(prompt));
     if (!backend.command.some(a => a.includes("{PROMPT}")))
-        args.push(prompt);
+        args.push("--", prompt);
     const resume = session ? (backend.resume ?? []).map(a => a.split("{SESSION}").join(session)) : [];
     const full = backend.fullAccess ? backend.fullAccessArgs ?? [] : [];
     return [backend.command[0], ...resume, ...full, ...args];

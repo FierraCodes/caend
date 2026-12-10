@@ -34,6 +34,6 @@ assert.equal(p("gemini", { type: "result", status: "error", error: { message: "b
 const claude = { command: ["claude", "-p", "--", "{PROMPT}"], resume: ["--resume", "{SESSION}"], fullAccessArgs: ["--dangerously-skip-permissions"] };
 assert.deepEqual(C.buildCommand(claude, "-h {SESSION}", ""), ["claude", "-p", "--", "-h {SESSION}"]);
 assert.deepEqual(C.buildCommand({ ...claude, fullAccess: true }, "hi", "s1"), ["claude", "--resume", "s1", "--dangerously-skip-permissions", "-p", "--", "hi"]);
-assert.deepEqual(C.buildCommand({ command: ["mycli", "ask"] }, "hi", "s1"), ["mycli", "ask", "hi"]);
+assert.deepEqual(C.buildCommand({ command: ["mycli", "ask"] }, "--yolo", "s1"), ["mycli", "ask", "--", "--yolo"]);
 
 console.log("clistream ok");

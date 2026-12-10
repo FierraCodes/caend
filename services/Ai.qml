@@ -22,7 +22,8 @@ Singleton {
     // [{ role: "user" | "assistant" | "interface", content: string, model: string, done: bool }]
     property list<var> messages: []
     property var reply: null // In-flight request, has abort()
-    readonly property bool busy: reply !== null
+    // A stopped CLI agent stays busy until it has exited, so the next run can't share its process
+    readonly property bool busy: reply !== null || cliRun !== null
 
     // CLI agent presets; GlobalConfig.ai.cliBackends overrides them by id or adds more.
     // Safe by default: without fullAccess, tools that need approval are denied (no prompt can be shown here).
@@ -146,7 +147,7 @@ Singleton {
     property list<var> ollamaModels: []
     readonly property var models: {
         const clis = Object.keys(cliBackends).filter(id => installedClis.includes(cliBackends[id].command[0])).map(id => `cli:${id}`);
-        const list = [...clis, "gemini:gemini-2.5-flash", "gemini:gemini-2.5-pro", "openrouter:openrouter/auto", "mistral:mistral-medium-latest", "mistral:mistral-small-latest", ...ollamaModels].map(id => resolveModel(id));
+        const list = ["gemini:gemini-2.5-flash", "gemini:gemini-2.5-pro", "openrouter:openrouter/auto", "mistral:mistral-medium-latest", "mistral:mistral-small-latest", ...ollamaModels, ...clis].map(id => resolveModel(id));
         for (const m of GlobalConfig.ai.extraModels) {
             if (!m?.model || !m?.endpoint)
                 continue;
@@ -453,6 +454,7 @@ Singleton {
             raw: "",
             stderr: "",
             exitCode: null,
+            streamed: false,
             tools: {}
         };
         cliProc.command = CliStream.buildCommand(backend, prompt, session);
@@ -467,7 +469,8 @@ Singleton {
     // One line of CLI output -> chat text, session id, tool use and errors
     function handleCliLine(line: string): void {
         const run = cliRun;
-        if (!run || !line.trim())
+        // After stop or /clear the rest of the output is dropped, so a cleared session isn't brought back
+        if (!run || reply === null || !line.trim())
             return;
         if (run.format === "text") {
             appendTo(run.index, `${line}\n`);
@@ -483,10 +486,12 @@ Singleton {
                 [run.backend]: out.session
             });
         appendTo(run.index, out.text);
+        if (out.text)
+            run.streamed = true;
         if (out.tool)
             appendTo(run.index, `\n\n*${Tr.tr("Using %1").arg(out.tool)}*\n\n`);
         // The final answer repeats the streamed text, so only use it when nothing streamed
-        if (out.final && !messages[run.index]?.content)
+        if (out.final && !run.streamed)
             appendTo(run.index, out.final);
         if (out.error)
             appendTo(run.index, `\n\n**${Tr.tr("Error")}**: ${out.error}`);
@@ -497,7 +502,9 @@ Singleton {
         cliRun = null;
         if (!run)
             return;
-        if (root.reply !== null && !messages[run.index]?.content) {
+        if (root.reply !== null && messages[run.index]?.content && run.exitCode) {
+            appendTo(run.index, `\n\n**${Tr.tr("Error")} ${run.exitCode}**: ${run.stderr.trim().slice(-1500) || Tr.tr("the agent exited early")}`);
+        } else if (root.reply !== null && !messages[run.index]?.content) {
             let detail;
             if (run.exitCode === null)
                 detail = Tr.tr("`%1` could not be started. Is it installed and on your PATH?").arg(run.binary);
@@ -529,7 +536,11 @@ Singleton {
         cliLookup.running = true;
     }
 
-    onCliBackendsChanged: cliLookup.running = true
+    onCliBackendsChanged: {
+        // Restarts a lookup that is still running, so it checks the new list
+        cliLookup.running = false;
+        cliLookup.running = true;
+    }
 
     Connections {
         function onOllamaEndpointChanged(): void {
