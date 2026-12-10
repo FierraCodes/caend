@@ -6,6 +6,7 @@ import qs.components
 import qs.components.controls
 import qs.modules.bar as Bar
 import qs.modules.bar.popouts as BarPopouts
+import "../../utils/scripts/aim.js" as Aim
 
 CustomMouseArea {
     id: root
@@ -23,6 +24,11 @@ CustomMouseArea {
     property bool osdShortcutActive
     property bool utilitiesShortcutActive
     property bool sidebarShortcutActive
+
+    // Hover intent ("safe triangle"): a cursor heading from the bar towards the open popout keeps it,
+    // even when it crosses other bar items or the gap beside the card on the way
+    property point lastPos
+    property bool aimingAtPopout
 
     // Where edge panels meet their edge: the screen edge, or the bar when it is on that side
     readonly property real rightEdge: bar.side === "right" ? width - bar.thickness : width
@@ -103,6 +109,45 @@ CustomMouseArea {
         return y <= bottomEdge && y > bottomEdge - Math.max(Config.border.minThickness, Config.border.thickness + panelHeight) - (isCorner ? Config.border.rounding : 0) && withinPanelWidth(panel, x, y);
     }
 
+    // A tray menu with an open submenu stays put until it is dismissed
+    function popoutPinned(): bool {
+        return popouts.currentName.startsWith("traymenu") && ((popouts.current as StackView)?.depth ?? 0) > 1;
+    }
+
+    function closePopout(): void {
+        if (popoutPinned())
+            return;
+        popouts.hasCurrent = false;
+        bar.closeTray();
+    }
+
+    function updatePopout(x: real, y: real): void {
+        if (inBar(x, y))
+            bar.checkPopout(barPos(x, y));
+        else if (!inBarSidePanel(panels.popoutsWrapper, x, y))
+            closePopout();
+    }
+
+    // Is the move from `from` to (x, y) heading for the open card's bar-facing edge?
+    function aimsAtPopout(from: point, x: real, y: real): bool {
+        if (!popouts.hasCurrent || popouts.isDetached)
+            return false;
+
+        const p = panels.popoutsWrapper;
+        const l = panels.x + p.x;
+        const t = panels.y + p.y;
+        const r = l + p.width;
+        const b = t + p.height;
+        const pad = Config.border.rounding;
+        const edge = {
+            left: [Qt.point(l, t - pad), Qt.point(l, b + pad)],
+            right: [Qt.point(r, t - pad), Qt.point(r, b + pad)],
+            top: [Qt.point(l - pad, t), Qt.point(r + pad, t)],
+            bottom: [Qt.point(l - pad, b), Qt.point(r + pad, b)]
+        }[bar.side];
+        return Aim.towards(from, Qt.point(x, y), edge[0], edge[1]);
+    }
+
     function onWheel(event: WheelEvent): void {
         if (fullscreen)
             return;
@@ -130,10 +175,11 @@ CustomMouseArea {
             if (!utilitiesShortcutActive)
                 screenState.utilities = false;
 
-            if (!popouts.currentName.startsWith("traymenu") || ((popouts.current as StackView)?.depth ?? 0) <= 1) {
-                popouts.hasCurrent = false;
-                bar.closeTray();
-            }
+            // Left the window heading for the card (e.g. through the gap beside it): give it a moment to arrive
+            if (aimingAtPopout)
+                popoutIntent.restart();
+            else
+                closePopout();
 
             if (Config.bar.showOnHover)
                 bar.isHovered = false;
@@ -324,12 +370,28 @@ CustomMouseArea {
             utilitiesShortcutActive = false;
         }
 
-        // Show popouts on hover
-        if (inBar(x, y)) {
-            bar.checkPopout(barPos(x, y));
-        } else if ((!popouts.currentName.startsWith("traymenu") || ((popouts.current as StackView)?.depth ?? 0) <= 1) && !inBarSidePanel(panels.popoutsWrapper, x, y)) {
-            popouts.hasCurrent = false;
-            bar.closeTray();
+        // Show popouts on hover, unless the cursor is on its way to the open one (not yet inside it)
+        aimingAtPopout = (inBar(x, y) || !inBarSidePanel(panels.popoutsWrapper, x, y)) && aimsAtPopout(lastPos, x, y);
+        lastPos = Qt.point(x, y);
+        if (aimingAtPopout) {
+            popoutIntent.restart();
+        } else {
+            popoutIntent.stop();
+            updatePopout(x, y);
+        }
+    }
+
+    // The cursor stopped short of the card: act on wherever it is now
+    Timer {
+        id: popoutIntent
+
+        interval: 300
+        onTriggered: {
+            root.aimingAtPopout = false;
+            if (root.containsMouse)
+                root.updatePopout(root.mouseX, root.mouseY);
+            else
+                root.closePopout();
         }
     }
 
