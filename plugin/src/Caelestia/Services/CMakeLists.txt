@@ -17,6 +17,7 @@ qml_module(caelestia-services
         lyriccandidate.cpp
         lyrics.cpp
         sessionmanager.cpp
+        budslink.cpp
         networkagent.cpp
         nmvpn.cpp
         networkusage.cpp
