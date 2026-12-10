@@ -161,7 +161,7 @@ EOF
         elif grep -q pam_howdy "$pam" && ! grep -q caend-greeter/face "$pam"; then
             sed -i "0,/^auth.*pam_howdy/s||$gate\\n&|" "$pam" # older install: gate the existing line
         fi
-        grep -q pam_howdy "$pam" && echo "Face login on: press Enter on an empty password to scan (the keyring stays locked after a face login)"
+        grep -q pam_howdy "$pam" && echo "Face login on: press Enter on an empty password to scan (to unlock the keyring too: sudo caend-keyring seal, then sudo caend-keyring install)"
     fi
 
     runuser -u "$user" -- "$0" sync

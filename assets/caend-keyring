@@ -1,0 +1,92 @@
+#!/bin/sh
+# Unlock the GNOME keyring after a face (Howdy) login, see docs/greeter.md
+#   sudo caend-keyring seal       asks for your login password once and seals it into the TPM (PCR 7, Secure Boot)
+#   sudo caend-keyring install    after Howdy succeeds in /etc/pam.d/greetd, unseals it for pam_gnome_keyring
+#   sudo caend-keyring uninstall  takes that out again and deletes the sealed password
+# Seal again after changing your password or your Secure Boot / firmware settings.
+
+dir=/var/lib/caend-keyring
+pam=/etc/pam.d/greetd
+key=caend-keyring
+gate='auth       [success=ignore default=1]  pam_exec.so quiet /usr/bin/test -s /var/cache/caend-greeter/face'
+howdy='auth       sufficient   pam_howdy.so'
+# On a face login: unseal into the kernel keyring, pam_systemd_loadkey makes it PAM_AUTHTOK, drop the key,
+# hand it to pam_gnome_keyring, done. A miss (default=5) skips to the password stack below as before.
+block="auth       [success=ignore default=6]  pam_exec.so quiet /usr/bin/test -s /var/cache/caend-greeter/face
+auth       [success=ok default=5]  pam_howdy.so
+auth       optional     pam_exec.so quiet /usr/bin/caend-keyring unseal
+auth       optional     pam_systemd_loadkey.so keyname=$key
+auth       optional     pam_exec.so quiet /usr/bin/caend-keyring forget
+auth       optional     pam_gnome_keyring.so
+auth       sufficient   pam_permit.so"
+
+[ "$(id -u)" = 0 ] || { echo "Run it with sudo: sudo caend-keyring ${1:-seal}" >&2; exit 1; }
+
+# Takes out the face-login lines (our block, or the plain pair caend-greeter installs); the rest is left alone
+strip() {
+    if grep -q "keyname=$key" "$pam"; then
+        sed -i '/pam_exec\.so.*caend-greeter\/face/,/pam_permit\.so/d' "$pam"
+    else
+        sed -i -e '/pam_exec\.so.*caend-greeter\/face/d' -e '/^[[:space:]]*auth.*pam_howdy\.so/d' "$pam"
+    fi
+}
+
+case ${1:-} in
+seal)
+    user=${2:-$SUDO_USER}
+    case $user in '' | root | *[!a-z0-9_.-]*) echo "Run it with sudo from your own account" >&2; exit 1 ;; esac
+    getent passwd "$user" > /dev/null || { echo "No user $user" >&2; exit 1; }
+    systemd-creds has-tpm2 -q || { echo "No usable TPM2 (systemd-creds has-tpm2), so there's nothing to seal into" >&2; exit 1; }
+    trap 'stty echo 2> /dev/null' EXIT
+    trap 'exit 1' INT TERM
+    stty -echo 2> /dev/null
+    printf 'Login password for %s: ' "$user" >&2; IFS= read -r pw; echo >&2
+    printf 'Again: ' >&2; IFS= read -r pw2; echo >&2
+    stty echo 2> /dev/null
+    [ -n "$pw" ] && [ "$pw" = "$pw2" ] || { echo "The passwords don't match" >&2; exit 1; }
+    sb=$(od -An -tu1 -j4 -N1 /sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c 2> /dev/null | tr -d ' ')
+    [ "$sb" = 1 ] || echo "Warning: Secure Boot is off, so PCR 7 won't stop another OS booted on this PC from unsealing it" >&2
+    install -d -m 700 "$dir"
+    # Bound to PCR 7 (Secure Boot state), so a changed boot chain can't unseal it; stdin keeps it off argv
+    printf %s "$pw" | systemd-creds encrypt -q --with-key=tpm2 --tpm2-pcrs=7 --name="$key-$user" - "$dir/$user.cred.new" &&
+        mv -f "$dir/$user.cred.new" "$dir/$user.cred" || { rm -f "$dir/$user.cred.new"; exit 1; }
+    echo "Sealed. A face login now unlocks the keyring$(grep -qs "keyname=$key" "$pam" || echo " once you run: sudo caend-keyring install")"
+    ;;
+unseal)
+    # pam_exec, as root, right after Howdy accepted PAM_USER. Failing just leaves the keyring locked.
+    case $PAM_USER in '' | *[!a-z0-9_.-]*) exit 1 ;; esac
+    [ -r "$dir/$PAM_USER.cred" ] || exit 1
+    pw=$(systemd-creds decrypt -q --name="$key-$PAM_USER" "$dir/$PAM_USER.cred" -) && [ -n "$pw" ] || exit 1
+    # The PAM process's session keyring, where pam_systemd_loadkey looks; expires on its own if forget never runs
+    id=$(printf %s "$pw" | keyctl padd user "$key" @s) && keyctl timeout "$id" 30
+    ;;
+forget)
+    id=$(keyctl search @s user "$key" 2> /dev/null) && keyctl invalidate "$id"
+    exit 0
+    ;;
+install)
+    for f in /usr/lib/security/pam_howdy.so /usr/lib/security/pam_systemd_loadkey.so /usr/lib/security/pam_gnome_keyring.so; do
+        [ -e "$f" ] || { echo "$f is missing (Howdy, systemd 255+ and gnome-keyring are needed)" >&2; exit 1; }
+    done
+    command -v keyctl > /dev/null || { echo "keyctl is missing: sudo pacman -S keyutils" >&2; exit 1; }
+    grep -qs caend-greeter/face "$pam" || { echo "Set up face login first: sudo caend-greeter install --face" >&2; exit 1; }
+    [ -f "$pam.bak" ] || cp "$pam" "$pam.bak"
+    strip
+    # Before the first auth line, so the jumps above stay inside our own lines
+    awk -v b="$block" '!done && /^auth/ { print b; done = 1 } 1' "$pam" > "$pam.new" && cat "$pam.new" > "$pam" && rm "$pam.new"
+    echo "$pam: a face login unlocks the keyring"
+    ls "$dir"/*.cred > /dev/null 2>&1 || echo "Now seal your password: sudo caend-keyring seal"
+    ;;
+uninstall)
+    if grep -qs "keyname=$key" "$pam"; then
+        strip
+        sed -i "0,/^auth/s|^auth|$gate\\n$howdy\\nauth|" "$pam"
+        echo "$pam: back to face login without the keyring"
+    fi
+    rm -rf "$dir"
+    ;;
+*)
+    sed -n '2,6s/^# \{0,1\}//p' "$0" >&2
+    exit 1
+    ;;
+esac
