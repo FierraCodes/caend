@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import Quickshell.Services.Pipewire
 import Caelestia.Config
 import Caelestia.I18n
+import Caelestia.Services
 import qs.components
 import qs.components.controls
 import qs.services
@@ -99,6 +100,14 @@ Item {
 
                 value: Audio.volume
                 onInteraction: value => Audio.setVolume(value)
+            }
+        }
+
+        Repeater {
+            model: BudsLink.devices
+
+            BudsLinkDevice {
+                Layout.fillWidth: true
             }
         }
 

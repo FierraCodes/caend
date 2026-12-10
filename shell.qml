@@ -68,6 +68,7 @@ ShellRoot {
     AntiFlashbang {}
     GreeterSync {}
     SonoraSync {}
+    BudsLinkHold {}
     IdleInhibit {}
     IdleMonitors {
         lock: lock
