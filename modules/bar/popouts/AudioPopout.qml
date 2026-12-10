@@ -9,6 +9,7 @@ import Caelestia.I18n
 import Caelestia.Services
 import qs.components
 import qs.components.controls
+import qs.components.widgets
 import qs.services
 
 Item {
@@ -108,6 +109,7 @@ Item {
 
             BudsLinkDevice {
                 Layout.fillWidth: true
+                Layout.topMargin: Tokens.spacing.medium
             }
         }
 
