@@ -25,7 +25,8 @@ ColumnLayout {
         for (let i = 1; i <= 3; i++) {
             const level = props[`battery${i}Level`] ?? 0;
             const status = props[`battery${i}Status`] ?? "";
-            if (level <= 0 || status === "disconnected")
+            // Absent or unknown batteries are "disconnected" / "not-reported"; 0% is still a real reading
+            if (status !== "charging" && status !== "discharging")
                 continue;
             parts.push(`${labels[i - 1]} ${level}%${status === "charging" ? "+" : ""}`.trim());
         }
