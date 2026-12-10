@@ -3,14 +3,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const src = readFileSync(new URL("../utils/scripts/monitors.js", import.meta.url), "utf8").replace(".pragma library", "");
-const M = new Function(`${src}; return { parseMode, logicalSize, fromHyprland, fromNiri, hyprConfLine, hyprLuaLine, niriKdl, arrange };`)();
+const M = new Function(`${src}; return { parseMode, logicalSize, fromHyprland, fromNiri, hyprLuaLine, niriKdl, arrange };`)();
 
 const a = { name: "DP-1", mode: "2560x1440@165.00", x: 0, y: 0, scale: 1, transform: 0, disabled: false, vrr: true, bitdepth: 10, cm: "hdr" };
 const b = { name: "HDMI-A-1", mode: "1920x1080@60.00", x: 2560, y: 0, scale: 1.5, transform: 1, disabled: false, vrr: false, bitdepth: 8, cm: "auto" };
 
 assert.deepEqual(M.logicalSize(b), { w: 720, h: 1280 });
-assert.equal(M.hyprConfLine(a), "monitor = DP-1, 2560x1440@165.00, 0x0, 1, transform, 0, vrr, 1, bitdepth, 10, cm, hdr");
-assert.equal(M.hyprConfLine({ ...b, disabled: true }), "monitor = HDMI-A-1, disable");
 assert.equal(M.hyprLuaLine(b), 'hl.monitor({ output = "HDMI-A-1", mode = "1920x1080@60.00", position = "2560x0", scale = 1.5, disabled = false, transform = 1, vrr = 0 })');
 assert.match(M.niriKdl(b), /transform "90"\n    position x=2560 y=0\n}/);
 
