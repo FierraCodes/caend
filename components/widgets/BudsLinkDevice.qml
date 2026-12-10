@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 import Caelestia.Config
 import Caelestia.I18n
@@ -37,6 +38,37 @@ ColumnLayout {
         BudsLink.uiAction(modelData.path, action, value);
     }
 
+    // BudsLink's own bbm-*-symbolic icon names mapped to Material Symbols; "" falls back to text buttons
+    function materialIcon(name: string): string {
+        const map = {
+            "bbm-anc-off-symbolic": "noise_control_off",
+            "bbm-anc-on-symbolic": "noise_control_on",
+            "bbm-transperancy-symbolic": "hearing",
+            "bbm-adaptive-symbolic": "noise_aware",
+            "bbm-anc-wind-symbolic": "air",
+            "bbm-ca-on-symbolic": "record_voice_over",
+            "bbm-ca-off-symbolic": "voice_over_off",
+            "bbm-spatial-off-symbolic": "spatial_audio_off",
+            "bbm-spatial-still-symbolic": "spatial_audio",
+            "bbm-spatial-motion-symbolic": "spatial_tracking",
+            "bbm-eq-symbolic": "equalizer",
+            "bbm-mode-aware-symbolic": "noise_aware",
+            "bbm-mode-commute-symbolic": "commute",
+            "bbm-mode-focus-symbolic": "center_focus_strong",
+            "bbm-mode-home-symbolic": "home",
+            "bbm-mode-immersion-symbolic": "surround_sound",
+            "bbm-mode-music-symbolic": "music_note",
+            "bbm-mode-outdoor-symbolic": "park",
+            "bbm-mode-quiet-symbolic": "volume_off",
+            "bbm-mode-relax-symbolic": "spa",
+            "bbm-mode-run-symbolic": "directions_run",
+            "bbm-mode-walk-symbolic": "directions_walk",
+            "bbm-mode-work-symbolic": "work",
+            "bbm-mode-workout-symbolic": "fitness_center"
+        };
+        return map[name] ?? "";
+    }
+
     // config[prefix + "1" + suffix] .. [prefix + "4" + suffix], "" where unset
     function names(prefix: string, suffix: string): list<string> {
         const out = [];
@@ -48,7 +80,6 @@ ColumnLayout {
     spacing: Tokens.spacing.small
 
     RowLayout {
-        Layout.topMargin: Tokens.spacing.medium
         spacing: Tokens.spacing.small
 
         StyledText {
@@ -68,6 +99,7 @@ ColumnLayout {
     Choice {
         title: root.config.toggle1Title ?? ""
         options: root.names("toggle1Button", "Name")
+        icons: root.names("toggle1Button", "Icon").map(i => root.materialIcon(i))
         current: root.props.toggle1State ?? 0
         visible: !!root.props.toggle1Visible
         onPicked: i => root.act("toggle1State", i)
@@ -76,6 +108,7 @@ ColumnLayout {
     Choice {
         title: root.config.toggle2Title ?? ""
         options: root.names("toggle2Button", "Name")
+        icons: root.names("toggle2Button", "Icon").map(i => root.materialIcon(i))
         current: root.props.toggle2State ?? 0
         visible: !!root.props.toggle2Visible
         onPicked: i => root.act("toggle2State", i)
@@ -159,13 +192,16 @@ ColumnLayout {
         }
     }
 
-    // Title plus one button per non-empty option; current and picked are 1-based like BudsLink's state
+    // Title plus one button per non-empty option; current and picked are 1-based like BudsLink's state.
+    // Icon buttons when every option has a known icon, with the selected option's name in the title.
     component Choice: ColumnLayout {
         id: choice
 
         property string title
         property list<string> options
+        property list<string> icons
         property int current
+        readonly property bool iconOnly: options.some(o => o !== "") && options.every((o, i) => o === "" || (icons[i] ?? "") !== "")
 
         signal picked(index: int)
 
@@ -173,8 +209,10 @@ ColumnLayout {
         spacing: Tokens.spacing.extraSmall
 
         StyledText {
-            visible: choice.title !== ""
-            text: choice.title
+            readonly property string selected: choice.iconOnly ? choice.options[choice.current - 1] ?? "" : ""
+
+            visible: text !== ""
+            text: [choice.title, selected].filter(t => t !== "").join(" · ")
             color: Colours.palette.m3onSurfaceVariant
             font: Tokens.font.body.small
         }
@@ -184,11 +222,9 @@ ColumnLayout {
             spacing: Tokens.spacing.small
 
             Repeater {
-                model: choice.options
+                model: choice.iconOnly ? [] : choice.options
 
                 TextButton {
-                    id: option
-
                     required property string modelData
                     required property int index
 
@@ -200,6 +236,27 @@ ColumnLayout {
                     label.elide: Text.ElideRight
                     label.width: Math.min(label.implicitWidth, width - horizontalPadding * 2)
                     onClicked: choice.picked(index + 1)
+                }
+            }
+
+            Repeater {
+                model: choice.iconOnly ? choice.options : []
+
+                IconButton {
+                    required property string modelData
+                    required property int index
+
+                    Layout.fillWidth: true
+                    visible: modelData !== ""
+                    type: IconButton.Tonal
+                    checked: choice.current === index + 1
+                    icon: choice.icons[index]
+                    onClicked: choice.picked(index + 1)
+
+                    Accessible.role: Accessible.Button
+                    Accessible.name: modelData
+                    ToolTip.visible: hovered
+                    ToolTip.text: modelData
                 }
             }
         }
