@@ -32,6 +32,7 @@ public:
     ~BudsLink() override;
 
     [[nodiscard]] bool active() const { return m_active; }
+
     void setActive(bool active);
 
     [[nodiscard]] bool available() const { return m_available; }

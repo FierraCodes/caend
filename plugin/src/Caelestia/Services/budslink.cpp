@@ -70,7 +70,8 @@ BudsLink::BudsLink(QObject* parent)
     bus.connect(
         k_service, k_managerPath, k_managerIface, u"DeviceRemoved"_s, this, SLOT(onDeviceRemoved(QDBusObjectPath)));
     // Empty path = every device object
-    bus.connect(k_service, QString(), k_propsIface, u"PropertiesChanged"_s, this, SLOT(onPropertiesChanged(QDBusMessage)));
+    bus.connect(
+        k_service, QString(), k_propsIface, u"PropertiesChanged"_s, this, SLOT(onPropertiesChanged(QDBusMessage)));
 
     m_watcher = new QDBusServiceWatcher(
         k_service, bus, QDBusServiceWatcher::WatchForRegistration | QDBusServiceWatcher::WatchForUnregistration, this);
@@ -172,23 +173,22 @@ void BudsLink::setAvailable(bool available) {
 }
 
 void BudsLink::loadDevice(const QString& path) {
-    callAsync(
-        this, path, k_propsIface, u"GetAll"_s, { k_deviceIface }, false, [this, path](const QDBusPendingCall& c) {
-            const QDBusPendingReply<QVariantMap> reply = c;
-            if (reply.isError()) {
-                qCWarning(lcBudsLink) << "Failed to read device" << path << reply.error().message();
-                return;
-            }
-            const auto props = reply.value();
-            if (!m_order.contains(path))
-                m_order << path;
-            m_devices.insert(path, {
-                                       .alias = props.value(u"Alias"_s).toString(),
-                                       .config = parseJson(props.value(u"Config"_s)),
-                                       .state = parseJson(props.value(u"State"_s)),
-                                   });
-            emit devicesChanged();
-        });
+    callAsync(this, path, k_propsIface, u"GetAll"_s, { k_deviceIface }, false, [this, path](const QDBusPendingCall& c) {
+        const QDBusPendingReply<QVariantMap> reply = c;
+        if (reply.isError()) {
+            qCWarning(lcBudsLink) << "Failed to read device" << path << reply.error().message();
+            return;
+        }
+        const auto props = reply.value();
+        if (!m_order.contains(path))
+            m_order << path;
+        m_devices.insert(path, {
+                                   .alias = props.value(u"Alias"_s).toString(),
+                                   .config = parseJson(props.value(u"Config"_s)),
+                                   .state = parseJson(props.value(u"State"_s)),
+                               });
+        emit devicesChanged();
+    });
 }
 
 void BudsLink::onDeviceAdded(const QDBusObjectPath& path) {
