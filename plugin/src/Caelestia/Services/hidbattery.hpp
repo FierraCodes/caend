@@ -10,14 +10,14 @@
 
 namespace caelestia::shell::services {
 
-// Battery of HID peripherals the kernel doesn't report to UPower (ATK F1 mouse, Logitech G735 headset).
+// Battery of HID peripherals the kernel doesn't report to UPower (ATK F1 mouse).
 // Read over hidraw once when referenced, and again when a device is plugged or unplugged.
 class HidBattery : public Service {
     Q_OBJECT
     QML_ELEMENT
     QML_SINGLETON
 
-    // [{ kind: "mouse" | "headset", percent: int, charging: bool, wired: bool }]
+    // [{ kind: "mouse", percent: int, charging: bool, wired: bool }]
     Q_PROPERTY(QVariantList devices READ devices NOTIFY devicesChanged)
 
 public:

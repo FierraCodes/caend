@@ -80,7 +80,7 @@ if("shell" IN_LIST ENABLE_MODULES)
     install(PROGRAMS assets/caend-face DESTINATION "${CMAKE_INSTALL_BINDIR}")
     # Next to the helper (bin/../share/caend/bin), where hypr/hyprland/env.lua finds it from the helper's path
     install(PROGRAMS assets/bin/sudo DESTINATION "${CMAKE_INSTALL_DATADIR}/caend/bin")
-    # hidraw access for the mouse/headset battery in the bar's battery popout
+    # hidraw access for the mouse battery in the bar's battery popout
     install(FILES assets/udev/70-caend-hid-battery.rules DESTINATION "lib/udev/rules.d")
 
     file(READ shell.qml SHELL_QML)

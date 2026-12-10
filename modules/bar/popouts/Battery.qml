@@ -83,7 +83,7 @@ Column {
         }
     }
 
-    // Mouse and headset batteries UPower can't see, read each time the popout opens
+    // Mouse battery UPower can't see, read each time the popout opens
     ServiceRef {
         service: HidBattery
     }
@@ -100,14 +100,14 @@ Column {
 
             MaterialIcon {
                 anchors.verticalCenter: parent.verticalCenter
-                text: peripheral.modelData.kind === "mouse" ? "mouse" : "headphones"
+                text: "mouse"
             }
 
             StyledText {
                 anchors.verticalCenter: parent.verticalCenter
                 text: {
                     const d = peripheral.modelData;
-                    const name = d.kind === "mouse" ? Tr.tr("Mouse") : Tr.tr("Headset");
+                    const name = Tr.tr("Mouse");
                     const state = d.charging ? Tr.trCtx(" (charging)", "peripheral battery") : d.wired ? Tr.trCtx(" (wired)", "peripheral battery") : "";
                     return Tr.trCtx("%1: %2%", "peripheral battery: name, percent").arg(name).arg(d.percent) + state;
                 }

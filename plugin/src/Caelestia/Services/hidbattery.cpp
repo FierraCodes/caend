@@ -127,48 +127,11 @@ std::optional<QVariantMap> readMouse(QList<Node> nodes) {
     return std::nullopt;
 }
 
-/* Logitech G735 over its LIGHTSPEED dongle: HID++ 2.0 wrapped in 47-byte report 0xF2 */
-constexpr quint16 k_g735Vid = 0x046d;
-constexpr quint16 k_g735Pid = 0x0ad8;
-
-std::optional<QVariantMap> readHeadset(const QList<Node>& nodes) {
-    const auto it = std::ranges::find_if(nodes, [](const Node& n) {
-        return n.vid == k_g735Vid && n.pid == k_g735Pid;
-    });
-    if (it == nodes.end()) {
-        return std::nullopt;
-    }
-
-    // Frame header copied from G HUB's requests; then device 0, battery feature 0x02, function 0
-    static constexpr std::array<uchar, 15> k_hdr = { 0xf2, 0x01, 0x05, 0x1e, 0xfa, 0x82, 0x40, 0xce, 0x00, 0x00, 0x00,
-        0x20, 0x00, 0x00, 0x00 };
-    QByteArray req(47, '\0');
-    std::ranges::copy(k_hdr, req.begin());
-    req[16] = 0x02;
-    req[17] = 0x0c;
-
-    const auto r = exchange(it->dev, req, 800, [](const auto& b, size_t len) -> std::optional<Reading> {
-        if (len >= 21 && b[0] == 0xf2 && b[16] == 0x02 && b[17] == 0x0c) {
-            return Reading{ b[18], b[20] != 0 };
-        }
-        return std::nullopt;
-    });
-    // 0% means the dongle answered but the headset is off
-    if (!r || r->percent == 0) {
-        return std::nullopt;
-    }
-    return QVariantMap{ { u"kind"_s, u"headset"_s }, { u"percent"_s, r->percent }, { u"charging"_s, r->charging },
-        { u"wired"_s, false } };
-}
-
 QVariantList readAll() {
     const auto nodes = listNodes();
     QVariantList out;
     if (const auto m = readMouse(nodes)) {
         out << *m;
-    }
-    if (const auto h = readHeadset(nodes)) {
-        out << *h;
     }
     return out;
 }
