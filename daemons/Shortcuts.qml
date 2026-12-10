@@ -68,10 +68,12 @@ Scope {
             if (root.hasFullscreen)
                 return;
             const v = ShellState.forActive();
-            const show = !(v.dashboard || v.osd || v.utilities);
+            // A floating launcher would sit over the dashboard, so it is left out (and closed first, as
+            // closing it hides hover-opened panels)
+            const floating = GlobalConfig.launcher.floating;
+            const show = !((v.launcher && !floating) || v.dashboard || v.osd || v.utilities);
+            v.launcher = show && !floating;
             v.dashboard = v.osd = v.utilities = show;
-            // A floating launcher sits over the dashboard, so it keeps to its own key
-            v.launcher = show && !GlobalConfig.launcher.floating;
         }
     }
 

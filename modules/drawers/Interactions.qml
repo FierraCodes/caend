@@ -371,8 +371,10 @@ CustomMouseArea {
         }
 
         // Show popouts on hover, unless the cursor is on its way to the open one (not yet inside it)
+        // The triangle's tip stays where the aim started, so a slow diagonal made of tiny steps still counts
         aimingAtPopout = (inBar(x, y) || !inBarSidePanel(panels.popoutsWrapper, x, y)) && aimsAtPopout(lastPos, x, y);
-        lastPos = Qt.point(x, y);
+        if (!aimingAtPopout)
+            lastPos = Qt.point(x, y);
         if (aimingAtPopout) {
             popoutIntent.restart();
         } else {
@@ -388,6 +390,7 @@ CustomMouseArea {
         interval: 300
         onTriggered: {
             root.aimingAtPopout = false;
+            root.lastPos = Qt.point(root.mouseX, root.mouseY);
             if (root.containsMouse)
                 root.updatePopout(root.mouseX, root.mouseY);
             else
