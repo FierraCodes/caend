@@ -114,7 +114,8 @@ std::optional<QVariantMap> readMouse(QList<Node> nodes) {
             for (size_t i = 0; i < 17; ++i) {
                 sum = static_cast<uchar>(sum + b[i]);
             }
-            if (len == 17 && b[0] == 0x08 && b[1] == 0x04 && sum == 0x55) {
+            // > 100 is garbage (asleep / error), treat it as no answer
+            if (len == 17 && b[0] == 0x08 && b[1] == 0x04 && sum == 0x55 && b[6] <= 100) {
                 return Reading{ b[6], b[7] != 0 };
             }
             return std::nullopt;
@@ -176,6 +177,11 @@ void HidBattery::stop() {
     m_running = false;
     m_debounce->stop();
     m_watcher->removePath(u"/dev"_s);
+    // Don't flash stale readings the next time the popout opens
+    if (!m_devices.isEmpty()) {
+        m_devices.clear();
+        emit devicesChanged();
+    }
 }
 
 void HidBattery::refresh() {
