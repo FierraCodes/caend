@@ -6,11 +6,15 @@ import Caelestia.Config
 import Caelestia.Services
 import Caelestia.I18n
 import qs.components
+import qs.components.controls
 import qs.services
 import qs.utils
 
 Column {
     id: root
+
+    readonly property int laptopPercent: Math.round(UPower.displayDevice.percentage * 100)
+    readonly property bool laptopLow: UPower.displayDevice.isLaptopBattery && UPower.onBattery && laptopPercent <= 20
 
     function formatSeconds(s: int): string {
         const day = Math.floor(s / 86400);
@@ -105,35 +109,56 @@ Column {
         return rows;
     }
 
+    function laptopSummary(): string {
+        const dev = UPower.displayDevice;
+        if (!dev.isLaptopBattery)
+            return Tr.tr("No battery • Power profile: %1").arg(root.powerProfileToString(PowerProfiles.profile));
+
+        let status;
+        if (UPower.onBattery) {
+            const time = root.formatSeconds(dev.timeToEmpty);
+            status = time ? Tr.tr("%1 remaining").arg(time) : Tr.tr("Calculating remaining time...");
+        } else if (root.formatSeconds(dev.timeToFull)) {
+            status = Tr.tr("%1 until full").arg(root.formatSeconds(dev.timeToFull));
+        } else if (root.laptopPercent === 100) {
+            status = Tr.tr("Fully charged");
+        } else {
+            status = Tr.tr("Charging");
+        }
+        return Tr.trCtx("%1% • %2", "laptop battery: percent, status").arg(root.laptopPercent).arg(status);
+    }
+
     spacing: Tokens.spacing.medium
     width: Tokens.sizes.bar.batteryWidth
 
-    StyledText {
-        text: UPower.displayDevice.isLaptopBattery ? Tr.trCtx("Remaining: %1%", "battery remaining").arg(Math.round(UPower.displayDevice.percentage * 100)) : Tr.tr("No battery detected")
+    // "85% • 2 hours, 30 mins remaining" over a bar; desktops get the power profile instead
+    Row {
+        id: laptop
+
+        spacing: Tokens.spacing.small
+
+        MaterialIcon {
+            id: laptopIcon
+
+            anchors.verticalCenter: parent.verticalCenter
+            text: UPower.displayDevice.isLaptopBattery ? Icons.getBatteryIcon(root.laptopPercent / 100, !UPower.onBattery) : "desktop_windows"
+            color: root.laptopLow ? Colours.palette.m3error : Colours.palette.m3onSurface
+        }
+
+        StyledText {
+            anchors.verticalCenter: parent.verticalCenter
+            width: root.width - laptopIcon.implicitWidth - laptop.spacing
+            wrapMode: Text.WordWrap
+            text: root.laptopSummary()
+        }
     }
 
-    StyledText {
-        width: parent.width
-        wrapMode: Text.WordWrap
-
-        text: {
-            const dev = UPower.displayDevice;
-            if (!dev.isLaptopBattery)
-                return Tr.tr("Power profile: %1").arg(root.powerProfileToString(PowerProfiles.profile));
-
-            if (UPower.onBattery) {
-                const time = root.formatSeconds(dev.timeToEmpty);
-                if (time)
-                    return Tr.tr("Time remaining: %1").arg(time);
-                return Tr.tr("Calculating remaining battery life...");
-            }
-
-            if (dev.timeToFull > 0)
-                return Tr.tr("Time until charged: %1").arg(root.formatSeconds(dev.timeToFull));
-            if (Math.round(dev.percentage * 100) === 100)
-                return Tr.tr("Fully charged!");
-            return Tr.tr("Calculating time until charged...");
-        }
+    StyledProgressBar {
+        visible: UPower.displayDevice.isLaptopBattery
+        width: root.width
+        implicitHeight: Tokens.padding.medium
+        value: UPower.displayDevice.percentage
+        fgColour: root.laptopLow ? Colours.palette.m3error : Colours.palette.m3primary
     }
 
     // ATK mouse over hidraw, read each time the popout opens (UPower can't see it)
