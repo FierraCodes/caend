@@ -23,7 +23,7 @@ const B = load("booru.js", "providers, buildUrl, parse");
 assert.equal(B.buildUrl("yandere", "cat  rating:e", 2, 20, false), "https://yande.re/post.json?tags=cat%20rating%3As&limit=20&page=2");
 assert.equal(B.buildUrl("konachan", "", 1, 10, false), "https://konachan.net/post.json?tags=rating%3As&limit=10&page=1");
 assert.equal(B.buildUrl("konachan", "", 1, 10, true), "https://konachan.com/post.json?tags=&limit=10&page=1");
-assert.equal(B.buildUrl("danbooru", "cat", 1, 5, false), "https://danbooru.donmai.us/posts.json?tags=cat%20rating%3Ag%2Cs&limit=5&page=1");
+assert.equal(B.buildUrl("danbooru", "cat", 1, 5, false), "https://danbooru.donmai.us/posts.json?tags=cat%20rating%3Ag&limit=5&page=1");
 
 const moe = JSON.stringify([
     { id: 1, preview_url: "p1", sample_url: "s1", file_url: "f1", width: 10, height: 20, rating: "s", tags: "a b" },
@@ -36,11 +36,12 @@ assert.equal(safe[0].sample, "s1");
 assert.equal(safe[0].postUrl, "https://yande.re/post/show/1");
 assert.equal(B.parse("yandere", moe, true).length, 2);
 
-const dan = JSON.stringify([{ id: 9, preview_file_url: "p", large_file_url: "l", file_url: "f", rating: "g", tag_string: "x", image_width: 1, image_height: 2 }, { id: 10, rating: "g" }]);
+const dan = JSON.stringify([{ id: 9, preview_file_url: "p", large_file_url: "l", file_url: "f", rating: "g", tag_string: "x", image_width: 1, image_height: 2 }, { id: 10, rating: "g" }, { id: 11, preview_file_url: "p", rating: "s" }]);
 const d = B.parse("danbooru", dan, false);
 assert.equal(d.length, 1);
 assert.equal(d[0].sample, "l");
 assert.equal(d[0].postUrl, "https://danbooru.donmai.us/posts/9");
+assert.equal(B.parse("danbooru", dan, true).length, 2);
 assert.deepEqual(B.parse("danbooru", "{\"success\":false}", false), []);
 
 console.log("leftdrawer tests passed");

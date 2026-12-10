@@ -25,15 +25,16 @@ const providers = {
     }
 };
 
+// Danbooru's "s" is "sensitive" (suggestive), so only "g" (general) counts as safe there
 function safeRatings(format) {
-    return format === "danbooru" ? ["g", "s"] : ["s"];
+    return format === "danbooru" ? ["g"] : ["s"];
 }
 
 function buildUrl(providerId, tags, page, limit, nsfw) {
     const provider = providers[providerId] ?? providers.yandere;
     let query = tags.trim().split(/\s+/).filter(t => t && !t.startsWith("rating:"));
     if (!nsfw)
-        query.push(provider.format === "danbooru" ? "rating:g,s" : "rating:s");
+        query.push(provider.format === "danbooru" ? "rating:g" : "rating:s");
     const params = `tags=${encodeURIComponent(query.join(" "))}&limit=${limit}&page=${page}`;
     const path = provider.format === "danbooru" ? "/posts.json" : "/post.json";
     return `${provider.base(nsfw)}${path}?${params}`;

@@ -36,7 +36,7 @@ Everything is editable in Settings → Panels → Left drawer, or in `shell.json
 
 - Page order follows `ai.pages`; set `enabled` to false to hide one.
 - Translator languages are Google codes (`en`, `ja`, `zh-CN`, ...). Target `auto` uses the shell language.
-- Anime shows safe ratings only unless `allowNsfw` is true (Konachan then switches from konachan.net
+- Anime shows safe ratings only (Danbooru: general only) unless `allowNsfw` is true, and re-searches when you flip it (Konachan then switches from konachan.net
   to konachan.com). Click a picture to open the image, right click to open its post.
 - News is fetched when the page opens and the last fetch is older than `refreshMinutes`; nothing runs in
   the background. Feeds can be RSS 2.0, RSS 1.0 or Atom, and a feed with `"enabled": false` is skipped.

@@ -69,6 +69,11 @@ Singleton {
         });
     }
 
+    readonly property bool allowNsfw: conf.allowNsfw
+
+    // Results were fetched for the old provider or rating filter, so fetch again
     onProviderChanged: if (posts.length > 0 || error)
+        search(tags)
+    onAllowNsfwChanged: if (posts.length > 0 || error || loading)
         search(tags)
 }
