@@ -100,7 +100,7 @@ Column {
         for (const d of HidBattery.devices) {
             rows.push({
                 icon: "mouse",
-                name: Tr.tr("Mouse"),
+                name: Tr.tr("ATK mouse"),
                 percent: d.percent,
                 charging: d.charging,
                 wired: d.wired
@@ -145,11 +145,24 @@ Column {
             color: root.laptopLow ? Colours.palette.m3error : Colours.palette.m3onSurface
         }
 
-        StyledText {
+        Column {
             anchors.verticalCenter: parent.verticalCenter
             width: root.width - laptopIcon.implicitWidth - laptop.spacing
-            wrapMode: Text.WordWrap
-            text: root.laptopSummary()
+
+            // DMI model, e.g. "HP Victus by HP Gaming Laptop 15-fb3xxx"
+            StyledText {
+                width: parent.width
+                visible: UPower.displayDevice.isLaptopBattery && SysInfo.device !== ""
+                elide: Text.ElideRight
+                text: SysInfo.device
+                font: Tokens.font.title.small
+            }
+
+            StyledText {
+                width: parent.width
+                wrapMode: Text.WordWrap
+                text: root.laptopSummary()
+            }
         }
     }
 
