@@ -22,6 +22,7 @@ qml_module(caelestia-services
         networkusage.cpp
         hyprdevices.cpp
         hyprextras.cpp
+        hidbattery.cpp
     LIBRARIES
         Qt::Concurrent
         Qt::DBus

@@ -3,9 +3,11 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell.Services.UPower
 import Caelestia.Config
+import Caelestia.Services
 import Caelestia.I18n
 import qs.components
 import qs.services
+import qs.utils
 
 Column {
     id: root
@@ -78,6 +80,44 @@ Column {
             if (Math.round(dev.percentage * 100) === 100)
                 return Tr.tr("Fully charged!");
             return Tr.tr("Calculating time until charged...");
+        }
+    }
+
+    // Mouse and headset batteries UPower can't see, read each time the popout opens
+    ServiceRef {
+        service: HidBattery
+    }
+
+    Repeater {
+        model: HidBattery.devices
+
+        Row {
+            id: peripheral
+
+            required property var modelData
+
+            spacing: Tokens.spacing.small
+
+            MaterialIcon {
+                anchors.verticalCenter: parent.verticalCenter
+                text: peripheral.modelData.kind === "mouse" ? "mouse" : "headphones"
+            }
+
+            StyledText {
+                anchors.verticalCenter: parent.verticalCenter
+                text: {
+                    const d = peripheral.modelData;
+                    const name = d.kind === "mouse" ? Tr.tr("Mouse") : Tr.tr("Headset");
+                    const state = d.charging ? Tr.trCtx(" (charging)", "peripheral battery") : d.wired ? Tr.trCtx(" (wired)", "peripheral battery") : "";
+                    return Tr.trCtx("%1: %2%", "peripheral battery: name, percent").arg(name).arg(d.percent) + state;
+                }
+            }
+
+            MaterialIcon {
+                anchors.verticalCenter: parent.verticalCenter
+                text: Icons.getBatteryIcon(peripheral.modelData.percent / 100, peripheral.modelData.charging)
+                color: !peripheral.modelData.charging && peripheral.modelData.percent <= 20 ? Colours.palette.m3error : Colours.palette.m3onSurfaceVariant
+            }
         }
     }
 
