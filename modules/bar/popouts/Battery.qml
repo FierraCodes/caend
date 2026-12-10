@@ -108,31 +108,81 @@ Column {
     spacing: Tokens.spacing.medium
     width: Tokens.sizes.bar.batteryWidth
 
-    StyledText {
-        text: UPower.displayDevice.isLaptopBattery ? Tr.trCtx("Remaining: %1%", "battery remaining").arg(Math.round(UPower.displayDevice.percentage * 100)) : Tr.tr("No battery detected")
+    Row {
+        id: laptop
+
+        spacing: Tokens.spacing.small
+
+        MaterialIcon {
+            id: laptopIcon
+
+            anchors.verticalCenter: parent.verticalCenter
+            text: UPower.displayDevice.isLaptopBattery ? "laptop" : "desktop_windows"
+        }
+
+        StyledText {
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.min(implicitWidth, root.width - laptopIcon.implicitWidth - laptopBattery.implicitWidth - laptop.spacing * 2)
+            elide: Text.ElideRight
+            text: UPower.displayDevice.isLaptopBattery ? Tr.trCtx("Remaining: %1%", "battery remaining").arg(Math.round(UPower.displayDevice.percentage * 100)) : Tr.tr("No battery detected")
+        }
+
+        MaterialIcon {
+            id: laptopBattery
+
+            readonly property int percent: Math.round(UPower.displayDevice.percentage * 100)
+
+            anchors.verticalCenter: parent.verticalCenter
+            visible: UPower.displayDevice.isLaptopBattery
+            text: Icons.getBatteryIcon(percent / 100, !UPower.onBattery)
+            color: UPower.onBattery && percent <= 20 ? Colours.palette.m3error : Colours.palette.m3onSurfaceVariant
+        }
     }
 
-    StyledText {
-        width: parent.width
-        wrapMode: Text.WordWrap
+    Row {
+        id: status
 
-        text: {
-            const dev = UPower.displayDevice;
-            if (!dev.isLaptopBattery)
-                return Tr.tr("Power profile: %1").arg(root.powerProfileToString(PowerProfiles.profile));
+        spacing: Tokens.spacing.small
 
-            if (UPower.onBattery) {
-                const time = root.formatSeconds(dev.timeToEmpty);
-                if (time)
-                    return Tr.tr("Time remaining: %1").arg(time);
-                return Tr.tr("Calculating remaining battery life...");
+        MaterialIcon {
+            id: statusIcon
+
+            anchors.verticalCenter: parent.verticalCenter
+            text: {
+                const dev = UPower.displayDevice;
+                if (!dev.isLaptopBattery)
+                    return "speed";
+                if (UPower.onBattery)
+                    return "schedule";
+                if (dev.timeToFull <= 0 && Math.round(dev.percentage * 100) === 100)
+                    return "check_circle";
+                return "bolt";
             }
+        }
 
-            if (dev.timeToFull > 0)
-                return Tr.tr("Time until charged: %1").arg(root.formatSeconds(dev.timeToFull));
-            if (Math.round(dev.percentage * 100) === 100)
-                return Tr.tr("Fully charged!");
-            return Tr.tr("Calculating time until charged...");
+        StyledText {
+            anchors.verticalCenter: parent.verticalCenter
+            width: root.width - statusIcon.implicitWidth - status.spacing
+            wrapMode: Text.WordWrap
+
+            text: {
+                const dev = UPower.displayDevice;
+                if (!dev.isLaptopBattery)
+                    return Tr.tr("Power profile: %1").arg(root.powerProfileToString(PowerProfiles.profile));
+
+                if (UPower.onBattery) {
+                    const time = root.formatSeconds(dev.timeToEmpty);
+                    if (time)
+                        return Tr.tr("Time remaining: %1").arg(time);
+                    return Tr.tr("Calculating remaining battery life...");
+                }
+
+                if (dev.timeToFull > 0)
+                    return Tr.tr("Time until charged: %1").arg(root.formatSeconds(dev.timeToFull));
+                if (Math.round(dev.percentage * 100) === 100)
+                    return Tr.tr("Fully charged!");
+                return Tr.tr("Calculating time until charged...");
+            }
         }
     }
 
