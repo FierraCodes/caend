@@ -59,8 +59,32 @@ On the login screen:
 With [Howdy](https://github.com/boltgolt/howdy) set up (`sudo howdy add`), `sudo caend-greeter install --face`
 adds `auth sufficient pam_howdy.so` to the top of `/etc/pam.d/greetd`, behind a `pam_exec` check so it only
 runs when you ask for it: press **Enter** on an empty password to scan, or just type your password (no scan).
-Already set up face login with an older version? Run `sudo caend-greeter install --face` again to add the check. A face login can't unlock the GNOME keyring
-(it needs your password), so apps may ask for the keyring password once.
+Already set up face login with an older version? Run `sudo caend-greeter install --face` again to add the check.
+
+### Unlock the keyring with your face
+
+The GNOME keyring is encrypted with your password, so on its own a face login leaves it locked. To fix that,
+seal your password into the TPM once and hook it in after Howdy:
+
+```sh
+sudo caend-keyring seal      # asks for your login password twice
+sudo caend-keyring install   # needs systemd 255+, keyutils (keyctl) and face login set up as above
+```
+
+When Howdy accepts your face, PAM runs `caend-keyring unseal`, which decrypts the password with
+`systemd-creds` and puts it in the login's kernel keyring for a moment. `pam_systemd_loadkey` hands it to
+`pam_gnome_keyring` as if you'd typed it, and the key is dropped straight after. Typing your password works
+as before. If unsealing fails, the face login still works and the keyring stays locked (apps ask once).
+
+- The sealed password is in `/var/lib/caend-keyring/<user>.cred`, readable by root only, and only this
+  machine's TPM can decrypt it, and only while PCR 7 (the Secure Boot state) is unchanged.
+- **Seal again** (`sudo caend-keyring seal`) after you change your password, or after changing Secure Boot,
+  its keys, or updating the firmware: the old one stops decrypting and the keyring just stays locked.
+- PCR 7 only protects it with Secure Boot on (with it off, another OS booted on this PC could unseal it as
+  root); `seal` warns you. It also makes a fooled face scan worth more, since it now opens the keyring too.
+- It only hooks the login screen: the lock screen and admin prompts don't need it, because the keyring
+  stays unlocked for the whole session once you've logged in.
+- `sudo caend-keyring uninstall` takes it out of `/etc/pam.d/greetd` and deletes the sealed password.
 
 ## Keyboard layout and monitors
 
