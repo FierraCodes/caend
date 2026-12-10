@@ -6,11 +6,14 @@ import Quickshell.Io
 import Caelestia
 import Caelestia.Config
 import Caelestia.I18n
+import "../utils/scripts/clistream.js" as CliStream
 
 // LLM chat for the AI sidebar. Requests stream through Caelestia's C++ HTTP client (no curl or scripts);
 // API keys live in the desktop keyring via secret-tool and never touch disk or process arguments.
 // Formats: "gemini" (Google) and "openai" (OpenAI-compatible: OpenRouter, OpenAI, Anthropic, Mistral, Groq,
 // DeepSeek, xAI, Ollama, extra models).
+// CLI agents (claude, agy, gemini, custom) run headless as a child process; their stream-json output is parsed
+// line by line as it arrives and each one keeps its own session, resumed on the next message.
 Singleton {
     id: root
 
@@ -20,6 +23,44 @@ Singleton {
     property list<var> messages: []
     property var reply: null // In-flight request, has abort()
     readonly property bool busy: reply !== null
+
+    // CLI agent presets; GlobalConfig.ai.cliBackends overrides them by id or adds more.
+    // Safe by default: without fullAccess, tools that need approval are denied (no prompt can be shown here).
+    readonly property var cliBackends: {
+        const list = {
+            claude: {
+                name: "Claude Code",
+                command: ["claude", "-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--", "{PROMPT}"],
+                resume: ["--resume", "{SESSION}"],
+                format: "claude",
+                fullAccessArgs: ["--dangerously-skip-permissions"]
+            },
+            agy: {
+                name: "Antigravity",
+                command: ["agy", "--prompt={PROMPT}", "--output-format", "stream-json"],
+                resume: ["--conversation", "{SESSION}"],
+                format: "agy",
+                fullAccessArgs: ["--dangerously-skip-permissions"]
+            },
+            gemini: {
+                name: "Gemini CLI",
+                command: ["gemini", "--prompt={PROMPT}", "--output-format", "stream-json"],
+                resume: ["--resume", "{SESSION}"],
+                format: "gemini",
+                fullAccessArgs: ["--approval-mode=yolo"]
+            }
+        };
+        for (const b of GlobalConfig.ai.cliBackends)
+            if (b?.id)
+                list[b.id] = Object.assign({}, list[b.id] ?? {}, b);
+        for (const id in list)
+            if (!list[id].command?.length)
+                delete list[id];
+        return list;
+    }
+    property list<string> installedClis: [] // Binaries of cliBackends found on PATH, listed by /model
+    property var cliSessions: ({}) // backend id -> session id of the current chat
+    property var cliRun: null // { index, backend, format, raw, stderr, exitCode, tools }
 
     property var apiKeys: ({})
     property bool keysLoaded
@@ -104,7 +145,8 @@ Singleton {
     // Shown by /model; any other "provider:model" id works too
     property list<var> ollamaModels: []
     readonly property var models: {
-        const list = ["gemini:gemini-2.5-flash", "gemini:gemini-2.5-pro", "openrouter:openrouter/auto", "mistral:mistral-medium-latest", "mistral:mistral-small-latest", ...ollamaModels].map(id => resolveModel(id));
+        const clis = Object.keys(cliBackends).filter(id => installedClis.includes(cliBackends[id].command[0])).map(id => `cli:${id}`);
+        const list = [...clis, "gemini:gemini-2.5-flash", "gemini:gemini-2.5-pro", "openrouter:openrouter/auto", "mistral:mistral-medium-latest", "mistral:mistral-small-latest", ...ollamaModels].map(id => resolveModel(id));
         for (const m of GlobalConfig.ai.extraModels) {
             if (!m?.model || !m?.endpoint)
                 continue;
@@ -138,6 +180,16 @@ Singleton {
     function resolveModel(id: string): var {
         const sep = id.indexOf(":");
         const providerId = sep > 0 ? id.slice(0, sep) : "";
+        if (providerId === "cli") {
+            const backend = cliBackends[id.slice(sep + 1)];
+            return backend ? {
+                id,
+                name: backend.name ?? id.slice(sep + 1),
+                format: "cli",
+                backend: id.slice(sep + 1),
+                keyId: ""
+            } : null;
+        }
         const provider = providers[providerId];
         const model = id.slice(sep + 1);
         if (!provider || !model)
@@ -170,6 +222,7 @@ Singleton {
     function clear(): void {
         stop();
         messages = [];
+        cliSessions = {};
     }
 
     function stop(): void {
@@ -205,7 +258,7 @@ Singleton {
                 if (match.keyId && keysLoaded && !apiKeys[match.keyId])
                     addKeyAdvice(match);
             } else {
-                addMessage(Tr.tr("Models:\n\n%1\n\nAny model works as `/model provider:model-id`, e.g. `/model openrouter:openai/gpt-4o`. Providers: %2").arg(models.map(m => `- \`${m.id}\``).join("\n")).arg(Object.keys(providers).join(", ")), interfaceRole);
+                addMessage(Tr.tr("Models:\n\n%1\n\nAny model works as `/model provider:model-id`, e.g. `/model openrouter:openai/gpt-4o`. Providers: %2. CLI agents: %3").arg(models.map(m => `- \`${m.id}\``).join("\n")).arg(Object.keys(providers).join(", ")).arg(Object.keys(cliBackends).map(id => `\`cli:${id}\``).join(", ")), interfaceRole);
             }
         } else if (cmd === "key") {
             const model = currentModel;
@@ -245,6 +298,10 @@ Singleton {
 
     function request(): void {
         const model = currentModel;
+        if (model.format === "cli") {
+            requestCli(model);
+            return;
+        }
         const key = model.keyId ? apiKeys[model.keyId] : "";
         if (model.keyId && !key) {
             addKeyAdvice(model);
@@ -371,6 +428,86 @@ Singleton {
         messages = next;
     }
 
+    // Runs a CLI agent headless for the last user message, resuming its session from earlier turns
+    function requestCli(model: var): void {
+        const backend = cliBackends[model.backend];
+        const prompt = messages[messages.length - 1].content;
+        const session = cliSessions[model.backend];
+        const home = Quickshell.env("HOME");
+        const dir = GlobalConfig.ai.cliWorkingDir.replace(/^~(?=\/|$)/, home) || home;
+
+        const index = messages.length;
+        messages = [...messages,
+            {
+                role: "assistant",
+                content: "",
+                model: model.name,
+                done: false
+            }
+        ];
+        cliRun = {
+            index,
+            backend: model.backend,
+            binary: backend.command[0],
+            format: backend.format ?? "text",
+            raw: "",
+            stderr: "",
+            exitCode: null,
+            tools: {}
+        };
+        cliProc.command = CliStream.buildCommand(backend, prompt, session);
+        cliProc.workingDirectory = dir;
+        // Set before starting: a binary that fails to start finishes the run synchronously
+        reply = {
+            abort: () => cliProc.running = false
+        };
+        cliProc.running = true;
+    }
+
+    // One line of CLI output -> chat text, session id, tool use and errors
+    function handleCliLine(line: string): void {
+        const run = cliRun;
+        if (!run || !line.trim())
+            return;
+        if (run.format === "text") {
+            appendTo(run.index, `${line}\n`);
+            return;
+        }
+        const out = CliStream.parseLine(run.format, line, run.tools);
+        if (!out) {
+            run.raw += `${line}\n`;
+            return;
+        }
+        if (out.session && cliSessions[run.backend] !== out.session)
+            cliSessions = Object.assign({}, cliSessions, {
+                [run.backend]: out.session
+            });
+        appendTo(run.index, out.text);
+        if (out.tool)
+            appendTo(run.index, `\n\n*${Tr.tr("Using %1").arg(out.tool)}*\n\n`);
+        // The final answer repeats the streamed text, so only use it when nothing streamed
+        if (out.final && !messages[run.index]?.content)
+            appendTo(run.index, out.final);
+        if (out.error)
+            appendTo(run.index, `\n\n**${Tr.tr("Error")}**: ${out.error}`);
+    }
+
+    function finishCli(): void {
+        const run = cliRun;
+        cliRun = null;
+        if (!run)
+            return;
+        if (root.reply !== null && !messages[run.index]?.content) {
+            let detail;
+            if (run.exitCode === null)
+                detail = Tr.tr("`%1` could not be started. Is it installed and on your PATH?").arg(run.binary);
+            else
+                detail = (run.stderr || run.raw).trim().slice(-1500) || Tr.tr("`%1` gave no answer. Run it once in a terminal to log in.").arg(run.binary);
+            appendTo(run.index, `**${Tr.tr("Error")}${run.exitCode ? ` ${run.exitCode}` : ""}**: ${detail}`);
+        }
+        finish(run.index);
+    }
+
     function refreshOllama(): void {
         const base = GlobalConfig.ai.ollamaEndpoint.replace(/\/+$/, "");
         if (!base) {
@@ -389,7 +526,10 @@ Singleton {
     Component.onCompleted: {
         keyLookup.running = true;
         refreshOllama();
+        cliLookup.running = true;
     }
+
+    onCliBackendsChanged: cliLookup.running = true
 
     Connections {
         function onOllamaEndpointChanged(): void {
@@ -397,6 +537,37 @@ Singleton {
         }
 
         target: GlobalConfig.ai
+    }
+
+    Process {
+        id: cliProc
+
+        stdout: SplitParser {
+            onRead: line => root.handleCliLine(line)
+        }
+        stderr: SplitParser {
+            onRead: line => {
+                if (root.cliRun)
+                    root.cliRun.stderr = `${root.cliRun.stderr}${line}\n`.slice(-4000);
+            }
+        }
+        onExited: code => {
+            if (root.cliRun)
+                root.cliRun.exitCode = code;
+        }
+        // Also fires when the binary failed to start, which emits no exited signal
+        onRunningChanged: if (!running)
+            root.finishCli()
+    }
+
+    // Which CLI agent binaries are on PATH, for the /model list
+    Process {
+        id: cliLookup
+
+        command: ["sh", "-c", "for c; do command -v -- \"$c\" >/dev/null && echo \"$c\"; done", "sh", ...new Set(Object.values(root.cliBackends).map(b => b.command[0]))]
+        stdout: StdioCollector {
+            onStreamFinished: root.installedClis = text.split("\n").filter(c => c)
+        }
     }
 
     Process {
