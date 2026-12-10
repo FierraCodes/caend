@@ -151,6 +151,10 @@ HidBattery::HidBattery(QObject* parent)
     QObject::connect(m_watcher, &QFileSystemWatcher::directoryChanged, m_debounce, qOverload<>(&QTimer::start));
 
     QObject::connect(m_future, &QFutureWatcher<QVariantList>::finished, this, [this] {
+        // A read that finishes after the popout closed would bring back stale values
+        if (!m_running) {
+            return;
+        }
         const auto devices = m_future->result();
         if (devices != m_devices) {
             m_devices = devices;
