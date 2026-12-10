@@ -1,0 +1,3 @@
+# Lets the logged-in user read the battery of this HID mouse (bar battery popout, HidBattery service)
+# ATK F1 mouse (Compx dongle and cable)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="373b", TAG+="uaccess"
