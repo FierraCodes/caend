@@ -6,9 +6,14 @@
 #include <qdbuspendingcall.h>
 #include <qdbuspendingreply.h>
 #include <qdbusservicewatcher.h>
+#include <qdir.h>
+#include <qfile.h>
+#include <qfileinfo.h>
+#include <qfilesystemwatcher.h>
 #include <qjsondocument.h>
 #include <qjsonobject.h>
 #include <qloggingcategory.h>
+#include <qregularexpression.h>
 #include <qtimer.h>
 
 #include <functional>
@@ -80,11 +85,22 @@ BudsLink::BudsLink(QObject* parent)
         if (m_active)
             hold();
         reload();
+        watchLog(); // the log dir may only exist once BudsLink has run
     });
     connect(m_watcher, &QDBusServiceWatcher::serviceUnregistered, this, &BudsLink::clear);
 
     m_heartbeat->setInterval(k_heartbeatMs);
     connect(m_heartbeat, &QTimer::timeout, this, &BudsLink::hold);
+
+    m_logPath = QDir::homePath() + u"/.var/app/io.github.maniacx.BudsLink/.local/state/log/runtime.log"_s;
+    m_logWatcher = new QFileSystemWatcher(this);
+    connect(m_logWatcher, &QFileSystemWatcher::fileChanged, this, &BudsLink::readLog);
+    // Rotation moves runtime.log away and the next write recreates it
+    connect(m_logWatcher, &QFileSystemWatcher::directoryChanged, this, [this] {
+        watchLog();
+        readLog();
+    });
+    watchLog();
 
     reload();
 }
@@ -158,6 +174,10 @@ void BudsLink::reload() {
 
 void BudsLink::clear() {
     setAvailable(false);
+    if (m_inEarKnown) {
+        m_inEarKnown = false;
+        emit inEarChanged();
+    }
     if (m_order.isEmpty())
         return;
     m_order.clear();
@@ -191,6 +211,59 @@ void BudsLink::loadDevice(const QString& path) {
     });
 }
 
+void BudsLink::watchLog() {
+    const QFileInfo info(m_logPath);
+    if (info.dir().exists() && !m_logWatcher->directories().contains(info.absolutePath()))
+        m_logWatcher->addPath(info.absolutePath());
+    if (info.exists() && !m_logWatcher->files().contains(m_logPath))
+        m_logWatcher->addPath(m_logPath);
+    if (m_logPos < 0)
+        m_logPos = info.exists() ? info.size() : 0;
+}
+
+void BudsLink::readLog() {
+    QFile file(m_logPath);
+    if (!file.open(QIODevice::ReadOnly))
+        return;
+    if (file.size() < m_logPos) { // rotated: a fresh file
+        m_logPos = 0;
+        m_logPartial.clear();
+    }
+    if (!file.seek(m_logPos))
+        return;
+    const auto chunk = file.readAll();
+    m_logPos += chunk.size();
+    parseLog(chunk);
+}
+
+void BudsLink::parseLog(const QByteArray& chunk) {
+    m_logPartial += chunk;
+    const auto end = m_logPartial.lastIndexOf('\n');
+    if (end < 0)
+        return;
+    const auto text = QString::fromUtf8(m_logPartial.left(end));
+    m_logPartial.remove(0, end + 1);
+
+    // Logged by BudsLink's Redmi/Xiaomi device on every wear change
+    static const QRegularExpression k_re(u"Inear status left: (true|false) Right: (true|false)"_s);
+    auto it = k_re.globalMatch(text);
+    bool found = false;
+    bool left = false;
+    bool right = false;
+    while (it.hasNext()) {
+        const auto m = it.next();
+        left = m.captured(1) == u"true"_s;
+        right = m.captured(2) == u"true"_s;
+        found = true;
+    }
+    if (!found || (m_inEarKnown && left == m_leftInEar && right == m_rightInEar))
+        return;
+    m_inEarKnown = true;
+    m_leftInEar = left;
+    m_rightInEar = right;
+    emit inEarChanged();
+}
+
 void BudsLink::onDeviceAdded(const QDBusObjectPath& path) {
     setAvailable(true);
     loadDevice(path.path());
@@ -201,6 +274,10 @@ void BudsLink::onDeviceRemoved(const QDBusObjectPath& path) {
         return;
     m_order.removeAll(path.path());
     emit devicesChanged();
+    if (m_order.isEmpty() && m_inEarKnown) {
+        m_inEarKnown = false;
+        emit inEarChanged();
+    }
 }
 
 void BudsLink::onPropertiesChanged(const QDBusMessage& msg) {
