@@ -17,6 +17,7 @@ Singleton {
                 name: BooruApi.providers[id].name
             }))
     readonly property string provider: BooruApi.providers[conf.provider] ? conf.provider : "yandere"
+    readonly property bool allowNsfw: conf.allowNsfw
 
     property string tags
     property list<var> posts: []
@@ -68,8 +69,6 @@ Singleton {
             "User-Agent": "caelestia-shell"
         });
     }
-
-    readonly property bool allowNsfw: conf.allowNsfw
 
     // Results were fetched for the old provider or rating filter, so fetch again
     onProviderChanged: if (posts.length > 0 || error)
