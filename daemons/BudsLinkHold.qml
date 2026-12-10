@@ -41,10 +41,11 @@ Scope {
                 const now = Date.now();
                 const players = Mpris.players.values;
                 const recent = players.filter(p => now - (root.stoppedAt.get(p) ?? 0) < 2000).sort((a, b) => root.stoppedAt.get(b) - root.stoppedAt.get(a));
-                const player = players.find(p => p.isPlaying) ?? recent[0] ?? null;
-                if (player?.isPlaying && player.canPause)
-                    player.pause();
-                root.pausedByBuds = player;
+                const playing = players.find(p => p.isPlaying && p.canPause);
+                if (playing)
+                    playing.pause();
+                // Only a player we paused, or one the buds' firmware just paused
+                root.pausedByBuds = playing ?? recent[0] ?? null;
             } else {
                 const player = root.pausedByBuds;
                 root.pausedByBuds = null;
