@@ -100,7 +100,7 @@ Column {
         for (const d of HidBattery.devices) {
             rows.push({
                 icon: "mouse",
-                name: Tr.tr("Mouse"),
+                name: Tr.tr("ATK mouse"),
                 percent: d.percent,
                 charging: d.charging,
                 wired: d.wired
