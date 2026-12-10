@@ -82,6 +82,15 @@ if("shell" IN_LIST ENABLE_MODULES)
     install(PROGRAMS assets/bin/sudo DESTINATION "${CMAKE_INSTALL_DATADIR}/caend/bin")
     # hidraw access for the mouse battery in the bar's battery popout
     install(FILES assets/udev/70-caend-hid-battery.rules DESTINATION "lib/udev/rules.d")
+    # udev only applies new rules to nodes that appear later: re-trigger hidraw so an already-plugged dongle works.
+    # Skipped for staged (DESTDIR) package builds, failures ignored (no udev, not root).
+    install(CODE [[
+        find_program(UDEVADM udevadm)
+        if(UDEVADM AND "$ENV{DESTDIR}" STREQUAL "")
+            execute_process(COMMAND "${UDEVADM}" control --reload-rules RESULT_VARIABLE _r)
+            execute_process(COMMAND "${UDEVADM}" trigger --subsystem-match=hidraw RESULT_VARIABLE _r)
+        endif()
+    ]])
 
     file(READ shell.qml SHELL_QML)
     string(REPLACE "settings.watchFiles: true" "settings.watchFiles: false" SHELL_QML "${SHELL_QML}")
