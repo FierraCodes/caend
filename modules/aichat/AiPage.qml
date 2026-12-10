@@ -8,13 +8,36 @@ import Caelestia.I18n
 import qs.components
 import qs.components.containers
 import qs.components.controls
+import qs.components.filedialog
+import qs.components.images
 import qs.services
+import qs.utils
 
 Item {
     id: root
 
     required property ScreenState screenState
     required property bool current
+
+    readonly property FileDialog imagePicker: FileDialog {
+        title: Tr.tr("Attach an image")
+        filterLabel: Tr.tr("Image files")
+        filters: Images.validImageExtensions
+        onAccepted: path => Ai.attachFile(path)
+    }
+
+    // Drop image files anywhere on the page to attach them
+    DropArea {
+        anchors.fill: parent
+        keys: ["text/uri-list"]
+        onDropped: event => {
+            for (const url of event.urls) {
+                const path = Paths.toLocalFile(url);
+                if (path && Images.isValidImageByName(path.toLowerCase()))
+                    Ai.attachFile(path);
+            }
+        }
+    }
 
     ColumnLayout {
         anchors.fill: parent
@@ -88,10 +111,34 @@ Item {
             }
         }
 
+        Flow {
+            Layout.fillWidth: true
+            visible: Ai.attachments.length > 0
+            spacing: Tokens.spacing.small
+
+            Repeater {
+                model: Ai.attachments
+
+                delegate: ImageThumb {
+                    required property string modelData
+
+                    path: modelData
+                    size: 56
+                    onRemove: Ai.detach(modelData)
+                }
+            }
+        }
+
         RowLayout {
             Layout.fillWidth: true
             Layout.bottomMargin: Tokens.padding.small
             spacing: Tokens.spacing.small
+
+            IconButton {
+                type: IconButton.Text
+                icon: "add_photo_alternate"
+                onClicked: root.imagePicker.open()
+            }
 
             StyledTextField {
                 id: input
@@ -105,6 +152,13 @@ Item {
                     text = "";
                 }
                 Keys.onEscapePressed: root.screenState.aichat = false
+                // Clipboard without text: try it as an image instead
+                Keys.onPressed: event => {
+                    if (event.matches(StandardKey.Paste) && !Quickshell.clipboardText) {
+                        Ai.pasteImage();
+                        event.accepted = true;
+                    }
+                }
             }
 
             IconButton {
@@ -127,6 +181,8 @@ Item {
         required property var modelData
         readonly property bool isUser: modelData.role === "user"
         readonly property bool isInterface: modelData.role === Ai.interfaceRole
+        readonly property int imageCount: Math.min(3, (modelData.images ?? []).length) // Thumbs per row in a user bubble
+        readonly property real imagesWidth: imageCount * 72 + Math.max(0, imageCount - 1) * Tokens.spacing.small
 
         width: ListView.view.width
         implicitHeight: bubble.implicitHeight
@@ -135,7 +191,7 @@ Item {
             id: bubble
 
             anchors.right: msg.isUser ? parent.right : undefined
-            width: msg.isUser ? Math.min(parent.width * 0.85, body.implicitWidth + Tokens.padding.medium * 2) : parent.width
+            width: msg.isUser ? Math.min(parent.width * 0.85, Math.max(body.implicitWidth, msg.imagesWidth) + Tokens.padding.medium * 2) : parent.width
             implicitHeight: column.implicitHeight + Tokens.padding.medium * 2
 
             radius: Tokens.rounding.medium
@@ -157,10 +213,28 @@ Item {
                     color: Colours.palette.m3onSurfaceVariant
                 }
 
+                Flow {
+                    Layout.fillWidth: true
+                    visible: (msg.modelData.images ?? []).length > 0
+                    spacing: Tokens.spacing.small
+
+                    Repeater {
+                        model: msg.modelData.images ?? []
+
+                        delegate: ImageThumb {
+                            required property string modelData
+
+                            path: modelData
+                            removable: false
+                        }
+                    }
+                }
+
                 StyledText {
                     id: body
 
                     Layout.fillWidth: true
+                    visible: text.length > 0
                     text: msg.modelData.content || (msg.modelData.done ? "" : "…")
                     textFormat: msg.isUser ? Text.PlainText : Text.MarkdownText
                     wrapMode: Text.Wrap

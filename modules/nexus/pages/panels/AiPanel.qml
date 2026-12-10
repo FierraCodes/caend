@@ -11,6 +11,7 @@ PageBase {
 
     readonly property var pageNames: ({
             ai: Tr.tr("Assistant"),
+            notes: Tr.tr("Notes"),
             translator: Tr.tr("Translator"),
             anime: Tr.tr("Anime"),
             news: Tr.tr("News")
@@ -55,7 +56,7 @@ PageBase {
         ToggleRow {
             first: true
             text: Tr.trCtx("Enabled", "toggle label")
-            subtext: Tr.tr("Show the drawer with AI chat, translator, anime and news on the left edge")
+            subtext: Tr.tr("Show the drawer with AI chat, notes, translator, anime and news on the left edge")
             checked: Config.ai.enabled
             onToggled: GlobalConfig.ai.enabled = checked
         }
