@@ -63,12 +63,17 @@ Scope {
     CustomShortcut {
         // qmllint enable unresolved-type
         name: "showall"
-        description: "Toggle launcher, dashboard and osd"
+        description: "Toggle dashboard, utilities and osd (and the launcher when it is docked)"
         onPressed: {
             if (root.hasFullscreen)
                 return;
             const v = ShellState.forActive();
-            v.launcher = v.dashboard = v.osd = v.utilities = !(v.launcher || v.dashboard || v.osd || v.utilities);
+            // A floating launcher would sit over the dashboard, so it is left out (and closed first, as
+            // closing it hides hover-opened panels)
+            const floating = GlobalConfig.launcher.floating;
+            const show = !((v.launcher && !floating) || v.dashboard || v.osd || v.utilities);
+            v.launcher = show && !floating;
+            v.dashboard = v.osd = v.utilities = show;
         }
     }
 
