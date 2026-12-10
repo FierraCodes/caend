@@ -21,6 +21,8 @@ The installer:
 
 - points `/etc/greetd/config.toml` at `caend-greeter` (the old file is kept as `config.toml.bak`),
 - adds `pam_gnome_keyring` to `/etc/pam.d/greetd` so the keyring unlocks at login (backup in `greetd.bak`),
+- gives the login screen its own PAM service, `/etc/pam.d/greetd-greeter`, which asks for no password and
+  only lets the `greeter` user in, so a module that breaks later in your login stack can't keep it from starting,
 - creates `/var/lib/caend-greeter`, where your theme is copied for the greeter (readable only by you and the
   `greeter` user),
 - copies the greeter's compositor config to `/etc/caend-greeter/`.
@@ -104,7 +106,10 @@ the cursor are the same on all of them. niri can't mirror, so it shows the login
 - It needs the installed shell (`sudo cmake --install build`), not a dev build in your home folder, since
   the `greeter` user can't read your home.
 - From a TTY (Ctrl+Alt+F2), `sudo systemctl disable greetd` and a reboot bring back your old login.
-- greetd fails at boot with `PAM unable to dlopen(...)` and `start-limit-hit`: a module in greetd's PAM stack
-  is missing or can't load its library (e.g. `pam_p11.so` needing `libp11.so.3` after a partial update).
-  `sudo caend-greeter install` checks for this and names the module; reinstall the package that owns it
-  (`pacman -Qo /usr/lib/security/<module>`) or remove its line from the PAM file.
+- greetd fails at boot with `pam_setcred` errors and `start-limit-hit`, leaving tty1 on the boot messages: the
+  login screen started through `/etc/pam.d/greetd`, where it has no password. A broken module there
+  (`PAM unable to dlopen(...)`, e.g. `pam_p11.so` needing `libp11.so.3`) or the face/keyring jump lines (which
+  end that password-less path on `pam_setcred: IGNORE`) stop it. Installs from before `greetd-greeter` existed
+  hit this, so rerun `sudo caend-greeter install`, then
+  `sudo systemctl reset-failed greetd && sudo systemctl restart greetd`. The installer also names any broken
+  module; reinstall the package that owns it (`pacman -Qo /usr/lib/security/<module>`) or remove its line.
