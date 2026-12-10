@@ -165,8 +165,8 @@ EOF
     fi
 
     # The login screen's own PAM service (greetd 0.10+ falls back to greetd's without it). It asks for nothing,
-    # so a module that later breaks in the login stack (like pam_p11 after an update) fails that login with an
-    # error on the login screen instead of stopping greetd at boot with a blank tty1
+    # so the login stack's jump lines (face/keyring gates end a password-less setcred on PAM_IGNORE) or a module
+    # that breaks later (like pam_p11 after an update) can't stop greetd at boot with a blank tty1
     gpam=/etc/pam.d/greetd-greeter
     if [ ! -e "$gpam" ]; then
         cat > "$gpam" << 'EOF'
