@@ -28,6 +28,13 @@ class AiConfig : public settings::ObjectNode {
     CONFIG_PROPERTY(QVariantList, providers, {})
     // Extra OpenAI-compatible models: [{ "name", "model", "endpoint", "keyId" (optional) }]
     CONFIG_PROPERTY(QVariantList, extraModels, {})
+    // CLI agents as backends, picked with /model cli:<id>. Presets: claude, agy, gemini. Entries override a
+    // preset's fields by id or add a new one: [{ "id", "name", "command": [binary, ...args, "{PROMPT}"],
+    // "resume": ["--resume", "{SESSION}"], "format" ("claude", "agy", "gemini" or "text"), "fullAccess",
+    // "fullAccessArgs" }]. fullAccess (default false) lets the agent edit files and run commands unasked.
+    CONFIG_PROPERTY(QVariantList, cliBackends, {})
+    // Working directory for CLI agents; empty means $HOME
+    CONFIG_PROPERTY(QString, cliWorkingDir, {})
 };
 
 } // namespace caelestia::shell::config
