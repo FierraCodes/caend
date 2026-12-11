@@ -137,7 +137,8 @@ Singleton {
 
     // The shell puts saved layouts back itself, so they stick even if the include line was never added.
     // Each output is restored once per plug-in, so live changes on the page aren't fought.
-    function restore(next: var): void {
+    // Returns the outputs as they will be once the restore lands.
+    function restore(next: var): var {
         const list = [];
         const names = [];
         for (const m of next) {
@@ -153,12 +154,14 @@ Singleton {
             if (!next.some(m => m.name === name))
                 delete restored[name]; // unplugged: restore again next time it shows up
         // Would leave every screen dark: hold off, and try again when another output shows up
-        if (Mon.wakeOutputs(next.map(m => list.find(l => l.name === m.name) ?? m)).length)
-            return;
+        const after = next.map(m => list.find(l => l.name === m.name) ?? m);
+        if (Mon.wakeOutputs(after).length)
+            return next;
         for (const name of names)
             restored[name] = true;
         if (list.length)
             apply(list);
+        return after;
     }
 
     // Nothing lit (e.g. the laptop panel is off and the external screen was unplugged): turn a screen back on.
@@ -231,9 +234,8 @@ Singleton {
                 try {
                     const data = JSON.parse(text);
                     const next = (Compositor.isNiri ? Mon.fromNiri(data) : Mon.fromHyprland(data)).sort((a, b) => a.x - b.x || a.y - b.y);
-                    if (root.rulesLoaded)
-                        root.restore(next);
-                    root.wake(next);
+                    // Wake from the restored state, so a saved layout that lights a screen isn't overridden
+                    root.wake(root.rulesLoaded ? root.restore(next) : next);
                     // Unchanged reads must not rebuild the page's menus (that would close an open dropdown)
                     if (JSON.stringify(next) !== JSON.stringify(root.monitors))
                         root.monitors = next;
