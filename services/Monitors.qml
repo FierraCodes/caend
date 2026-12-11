@@ -169,6 +169,8 @@ Singleton {
             woke = list.length > 0; // try once per dark spell, so a refusing compositor isn't hammered
             return;
         }
+        if (niriApply.running)
+            return; // busy with an earlier change; its exit re-reads and we try again
         woke = true;
         for (const m of list)
             delete restored[m.name];
