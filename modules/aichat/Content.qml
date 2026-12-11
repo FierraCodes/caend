@@ -6,14 +6,65 @@ import Quickshell
 import Caelestia.Config
 import Caelestia.I18n
 import qs.components
-import qs.components.containers
 import qs.components.controls
-import qs.services
 
+// Left drawer: a row of page tabs (AI chat, translator, anime, news) over the current page
 Item {
     id: root
 
     required property ScreenState screenState
+
+    readonly property var allPages: ({
+            ai: {
+                icon: "auto_awesome",
+                name: Tr.tr("Assistant"),
+                component: aiPage
+            },
+            translator: {
+                icon: "translate",
+                name: Tr.tr("Translator"),
+                component: translatorPage
+            },
+            anime: {
+                icon: "bookmark_heart",
+                name: Tr.tr("Anime"),
+                component: animePage
+            },
+            news: {
+                icon: "newspaper",
+                name: Tr.tr("News"),
+                component: newsPage
+            }
+        })
+    readonly property var pages: {
+        const seen = new Set();
+        return GlobalConfig.ai.pages.values.filter(p => {
+            if (!p.enabled || seen.has(p.id) || !allPages[p.id])
+                return false;
+            seen.add(p.id);
+            return true;
+        }).map(p => Object.assign({
+                id: p.id
+            }, allPages[p.id]));
+    }
+    readonly property string currentId: pages.some(p => p.id === screenState.aichatPage) ? screenState.aichatPage : (pages[0]?.id ?? "")
+    readonly property var currentPage: pages.find(p => p.id === currentId) ?? null
+
+    function cycle(step: int): void {
+        const i = pages.findIndex(p => p.id === currentId);
+        if (i >= 0)
+            screenState.aichatPage = pages[(i + step + pages.length) % pages.length].id;
+    }
+
+    Keys.onPressed: event => {
+        if (event.modifiers & Qt.ControlModifier && event.key === Qt.Key_PageDown) {
+            cycle(1);
+            event.accepted = true;
+        } else if (event.modifiers & Qt.ControlModifier && event.key === Qt.Key_PageUp) {
+            cycle(-1);
+            event.accepted = true;
+        }
+    }
 
     ColumnLayout {
         anchors.fill: parent
@@ -24,30 +75,28 @@ Item {
             Layout.topMargin: Tokens.padding.small
             spacing: Tokens.spacing.small
 
-            MaterialIcon {
-                text: "auto_awesome"
-                color: Colours.palette.m3primary
-                fontStyle: Tokens.font.icon.medium
+            Repeater {
+                model: ScriptModel {
+                    values: root.pages
+                }
+
+                delegate: IconButton {
+                    required property var modelData
+
+                    type: IconButton.Tonal
+                    isToggle: true
+                    checked: root.currentId === modelData.id
+                    icon: modelData.icon
+                    onClicked: root.screenState.aichatPage = modelData.id
+                }
             }
 
             StyledText {
                 Layout.fillWidth: true
-                text: Ai.currentModel?.name ?? Tr.tr("No model")
+                Layout.leftMargin: Tokens.spacing.small
+                text: root.currentPage?.name ?? ""
                 font: Tokens.font.title.small
                 elide: Text.ElideRight
-            }
-
-            IconButton {
-                type: IconButton.Text
-                icon: "swap_horiz"
-                onClicked: Ai.send("/model")
-            }
-
-            IconButton {
-                type: IconButton.Text
-                icon: "delete_sweep"
-                disabled: Ai.messages.length === 0
-                onClicked: Ai.clear()
             }
 
             IconButton {
@@ -57,122 +106,66 @@ Item {
             }
         }
 
-        StyledRect {
+        // Pages load the first time they are opened and then stay, so switching keeps their state
+        Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
 
-            radius: Tokens.rounding.large
-            color: Colours.tPalette.m3surfaceContainerLow
-
-            StyledListView {
-                id: list
-
-                anchors.fill: parent
-                anchors.margins: Tokens.padding.medium
-                clip: true
-                spacing: Tokens.spacing.medium
-
+            Repeater {
                 model: ScriptModel {
-                    values: [...Ai.messages]
+                    values: root.pages
                 }
-                onCountChanged: positionViewAtEnd()
-                onContentHeightChanged: if (atYEnd || Ai.busy)
-                    positionViewAtEnd()
 
-                delegate: Message {}
-            }
+                delegate: Loader {
+                    id: pageLoader
 
-            StyledText {
-                anchors.centerIn: parent
-                width: parent.width - Tokens.padding.large * 2
-                visible: list.count === 0
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.Wrap
-                color: Colours.palette.m3onSurfaceVariant
-                text: Tr.tr("Ask anything. Type /help for commands.")
-            }
-        }
+                    required property var modelData
+                    readonly property bool current: root.currentId === modelData.id
 
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.bottomMargin: Tokens.padding.small
-            spacing: Tokens.spacing.small
+                    anchors.fill: parent
+                    visible: current
+                    active: false
+                    onCurrentChanged: if (current)
+                        active = true
+                    Component.onCompleted: active = current
 
-            StyledTextField {
-                id: input
-
-                Layout.fillWidth: true
-                type: StyledTextField.Filled
-                placeholderText: Tr.tr("Message %1").arg(Ai.currentModel?.name ?? "")
-                focus: root.screenState.aichat
-                onAccepted: {
-                    Ai.send(text);
-                    text = "";
-                }
-                Keys.onEscapePressed: root.screenState.aichat = false
-            }
-
-            IconButton {
-                icon: Ai.busy ? "stop" : "send"
-                onClicked: {
-                    if (Ai.busy) {
-                        Ai.stop();
-                    } else {
-                        Ai.send(input.text);
-                        input.text = "";
-                    }
+                    sourceComponent: modelData.component
                 }
             }
         }
     }
 
-    component Message: Item {
-        id: msg
+    Component {
+        id: aiPage
 
-        required property var modelData
-        readonly property bool isUser: modelData.role === "user"
-        readonly property bool isInterface: modelData.role === Ai.interfaceRole
+        AiPage {
+            screenState: root.screenState
+            current: root.currentId === "ai"
+        }
+    }
 
-        width: ListView.view.width
-        implicitHeight: bubble.implicitHeight
+    Component {
+        id: translatorPage
 
-        StyledRect {
-            id: bubble
+        TranslatorPage {
+            screenState: root.screenState
+            current: root.currentId === "translator"
+        }
+    }
 
-            anchors.right: msg.isUser ? parent.right : undefined
-            width: msg.isUser ? Math.min(parent.width * 0.85, body.implicitWidth + Tokens.padding.medium * 2) : parent.width
-            implicitHeight: column.implicitHeight + Tokens.padding.medium * 2
+    Component {
+        id: animePage
 
-            radius: Tokens.rounding.medium
-            color: msg.isUser ? Colours.palette.m3primaryContainer : msg.isInterface ? Colours.tPalette.m3surfaceContainerHigh : "transparent"
+        AnimePage {
+            current: root.currentId === "anime"
+        }
+    }
 
-            ColumnLayout {
-                id: column
+    Component {
+        id: newsPage
 
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.margins: Tokens.padding.medium
-                spacing: Tokens.spacing.extraSmall
-
-                StyledText {
-                    visible: !msg.isUser
-                    text: msg.isInterface ? Tr.tr("System") : msg.modelData.model
-                    font: Tokens.font.label.small
-                    color: Colours.palette.m3onSurfaceVariant
-                }
-
-                StyledText {
-                    id: body
-
-                    Layout.fillWidth: true
-                    text: msg.modelData.content || (msg.modelData.done ? "" : "…")
-                    textFormat: msg.isUser ? Text.PlainText : Text.MarkdownText
-                    wrapMode: Text.Wrap
-                    color: msg.isUser ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onSurface
-                    onLinkActivated: link => Qt.openUrlExternally(link)
-                }
-            }
+        NewsPage {
+            current: root.currentId === "news"
         }
     }
 }

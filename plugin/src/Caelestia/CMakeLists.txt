@@ -3,6 +3,7 @@ qml_module(caelestia-core
     INCLUDE_PREFIX core
     SOURCES
         cutils.cpp
+        feedparser.cpp
         qalculator.cpp
         requests.cpp
         toaster.cpp
