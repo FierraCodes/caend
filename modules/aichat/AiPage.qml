@@ -22,7 +22,7 @@ Item {
     readonly property FileDialog imagePicker: FileDialog {
         title: Tr.tr("Attach an image")
         filterLabel: Tr.tr("Image files")
-        filters: Images.validImageExtensions
+        filters: Ai.imageExtensions
         onAccepted: path => Ai.attachFile(path)
     }
 
@@ -33,7 +33,7 @@ Item {
         onDropped: event => {
             for (const url of event.urls) {
                 const path = Paths.toLocalFile(url);
-                if (path && Images.isValidImageByName(path.toLowerCase()))
+                if (path)
                     Ai.attachFile(path);
             }
         }

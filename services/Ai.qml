@@ -27,6 +27,8 @@ Singleton {
     // Image files for the next message, copied into the cache so CLI agents can read them from $HOME
     property list<string> attachments: []
     readonly property string attachmentDir: `${Paths.cache}/ai`
+    // Formats both OpenAI-compatible APIs and Gemini accept
+    readonly property list<string> imageExtensions: ["png", "jpg", "jpeg", "webp"]
     property var reply: null // In-flight request, has abort()
     // A stopped CLI agent stays busy until it has exited, so the next run can't share its process
     readonly property bool busy: reply !== null || cliRun !== null
@@ -227,7 +229,14 @@ Singleton {
         ];
     }
 
+    function isSupportedImage(path: string): bool {
+        const lower = path.toLowerCase();
+        return imageExtensions.some(e => lower.endsWith(`.${e}`));
+    }
+
     function attachFile(path: string): void {
+        if (!isSupportedImage(path))
+            return;
         const ext = path.includes(".") ? path.slice(path.lastIndexOf(".")) : "";
         const target = `${attachmentDir}/${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}${ext}`;
         if (CUtils.copyFile(Qt.resolvedUrl(path), Qt.resolvedUrl(target), false))
@@ -237,13 +246,17 @@ Singleton {
     // Attaches the clipboard image, if there is one
     function pasteImage(): void {
         ClipboardImage.save(`${attachmentDir}/${Date.now().toString(36)}`, path => {
-            if (path)
+            if (path && root.isSupportedImage(path))
                 root.attachments = [...root.attachments, path];
+            else if (path)
+                CUtils.deleteFile(Qt.resolvedUrl(path));
         });
     }
 
+    // Drops a pending attachment and its staged copy (sent images stay, the chat shows them)
     function detach(path: string): void {
         attachments = attachments.filter(p => p !== path);
+        CUtils.deleteFile(Qt.resolvedUrl(path));
     }
 
     function clear(): void {
