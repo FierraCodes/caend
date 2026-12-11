@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const src = readFileSync(new URL("../utils/scripts/monitors.js", import.meta.url), "utf8").replace(".pragma library", "");
-const M = new Function(`${src}; return { parseMode, logicalSize, fromHyprland, fromNiri, hyprConfLine, hyprLuaLine, niriKdl, arrange };`)();
+const M = new Function(`${src}; return { parseMode, logicalSize, fromHyprland, fromNiri, hyprConfLine, hyprLuaLine, niriKdl, arrange, wakeOutputs };`)();
 
 const a = { name: "DP-1", mode: "2560x1440@165.00", x: 0, y: 0, scale: 1, transform: 0, disabled: false, vrr: true, bitdepth: 10, cm: "hdr" };
 const b = { name: "HDMI-A-1", mode: "1920x1080@60.00", x: 2560, y: 0, scale: 1.5, transform: 1, disabled: false, vrr: false, bitdepth: 8, cm: "auto" };
@@ -36,5 +36,13 @@ assert.deepEqual(hypr[0].modes, ["1920x1200@60.00", "1920x1200@48.00"]);
 const off = M.fromHyprland([{ name: "HDMI-A-1", width: 0, height: 0, refreshRate: 0, x: 0, y: 0, scale: 1, disabled: true, availableModes: ["1920x1080@60.00Hz", "1920x1080@144.00Hz"] }]);
 assert.equal(off[0].mode, "1920x1080@60.00");
 assert.match(M.hyprLuaLine({ ...off[0], disabled: false }), /mode = "1920x1080@60.00".*disabled = false/);
+
+// Laptop panel off and the external unplugged: the panel comes back on (FALLBACK placeholder ignored)
+const edpOff = { ...off[0], name: "eDP-1" };
+assert.deepEqual(M.wakeOutputs([edpOff, { ...hypr[0], name: "FALLBACK" }]).map(m => [m.name, m.disabled]), [["eDP-1", false]]);
+assert.deepEqual(M.wakeOutputs([edpOff, { ...hypr[0], name: "DP-1" }]), []); // another screen is on
+assert.deepEqual(M.wakeOutputs([edpOff, off[0]]).map(m => m.name), ["eDP-1"]); // built-in panel first
+assert.deepEqual(M.wakeOutputs([off[0]]).map(m => m.name), ["HDMI-A-1"]); // no panel: any output
+assert.deepEqual(M.wakeOutputs([]), []);
 
 console.log("monitors tests passed");
