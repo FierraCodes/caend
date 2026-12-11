@@ -29,7 +29,7 @@ public:
     Q_INVOKABLE static bool deleteFile(const QUrl& path);
     Q_INVOKABLE static QString toLocalFile(const QUrl& url);
     // "data:<mime>;base64,..." for a local file, or "" if it is missing, unreadable or over maxBytes
-    Q_INVOKABLE static QString fileDataUrl(const QString& path, qint64 maxBytes = 20 * 1024 * 1024);
+    Q_INVOKABLE static QString fileDataUrl(const QString& path, qint64 maxBytes = 20LL * 1024 * 1024);
 
     Q_INVOKABLE static qreal clamp(qreal value, qreal min, qreal max);
 
