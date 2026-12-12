@@ -81,7 +81,7 @@ PageBase {
                 subtext: Tr.tr("XKB layouts, comma separated (e.g. us,de)")
                 value: HyprInput.getString("input:kb_layout")
                 placeholderText: "us"
-                onEditingFinished: value => HyprInput.set("input:kb_layout", value || "us")
+                onEditingFinished: value => HyprInput.set("input:kb_layout", value)
             }
 
             TextFieldRow {

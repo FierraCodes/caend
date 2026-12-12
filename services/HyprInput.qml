@@ -54,7 +54,7 @@ Singleton {
         if (!supported)
             return;
         if (typeof value === "string")
-            value = value.replace(/[\x00-\x1f\x7f]/g, "").trim(); // single-line Lua strings only
+            value = value.replace(/[\x00-\x1f\x7f;]/g, "").trim(); // single-line Lua strings; `;` would split the hyprctl batch
         if (typeof value === "string" && !(key in saved) && value === getString(key))
             return; // a text field losing focus unchanged shouldn't pin the config's value
         const next = Object.assign({}, saved);
@@ -103,7 +103,7 @@ Singleton {
         path: root.supported ? `${Paths.state}/hypr-input.json` : ""
         onLoaded: {
             try {
-                root.saved = JSON.parse(text()) ?? {};
+                root.saved = Object.assign(JSON.parse(text()) ?? {}, root.saved); // keep anything set before the load landed
             } catch (e) {
                 console.warn("[HyprInput] bad saved options:", e);
             }
