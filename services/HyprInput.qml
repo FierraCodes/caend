@@ -4,7 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.services
-import qs.utils
+import qs.utils // qmllint disable unused-imports
 
 // Hyprland input options (keyboard, mouse, touchpad) for Settings > Input. Current values come from
 // Hypr.options, which refreshes on config reload and after every change (no polling). Changes apply
