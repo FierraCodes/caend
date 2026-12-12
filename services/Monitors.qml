@@ -21,6 +21,7 @@ Singleton {
     property int secondsLeft: 0
     property var restored: ({}) // output name -> true once its saved layout was put back
     property bool rulesLoaded: false
+    property bool woke: false // a screen was switched back on because nothing was lit
 
     readonly property string configDir: Quickshell.env("XDG_CONFIG_HOME") || `${Quickshell.env("HOME")}/.config`
     readonly property string configPath: Compositor.isNiri ? `${configDir}/niri/caend-outputs.kdl` : `${configDir}/hypr/caend-monitors.lua`
@@ -136,13 +137,15 @@ Singleton {
 
     // The shell puts saved layouts back itself, so they stick even if the include line was never added.
     // Each output is restored once per plug-in, so live changes on the page aren't fought.
-    function restore(next: var): void {
+    // Returns the outputs as they will be once the restore lands.
+    function restore(next: var): var {
         const list = [];
+        const names = [];
         for (const m of next) {
             const saved = store.rules[m.name];
             if (!saved || restored[m.name])
                 continue;
-            restored[m.name] = true;
+            names.push(m.name);
             const want = Object.assign({}, m, Mon.layoutOf(saved));
             if (JSON.stringify(Mon.layoutOf(want)) !== JSON.stringify(Mon.layoutOf(m)))
                 list.push(want);
@@ -150,8 +153,31 @@ Singleton {
         for (const name in restored)
             if (!next.some(m => m.name === name))
                 delete restored[name]; // unplugged: restore again next time it shows up
-        if (list.length && !next.every(m => (list.find(l => l.name === m.name) ?? m).disabled))
+        // Would leave every screen dark: hold off, and try again when another output shows up
+        const after = next.map(m => list.find(l => l.name === m.name) ?? m);
+        if (Mon.wakeOutputs(after).length)
+            return next;
+        for (const name of names)
+            restored[name] = true;
+        if (list.length)
             apply(list);
+        return after;
+    }
+
+    // Nothing lit (e.g. the laptop panel is off and the external screen was unplugged): turn a screen back on.
+    // Live only, nothing saved, so the saved layout comes back once another output is plugged in.
+    function wake(next: var): void {
+        const list = Mon.wakeOutputs(next);
+        if (!list.length || woke) {
+            woke = list.length > 0; // try once per dark spell, so a refusing compositor isn't hammered
+            return;
+        }
+        if (niriApply.running)
+            return; // busy with an earlier change; its exit re-reads and we try again
+        woke = true;
+        for (const m of list)
+            delete restored[m.name];
+        apply(list);
     }
 
     function refetchLater(): void {
@@ -208,8 +234,8 @@ Singleton {
                 try {
                     const data = JSON.parse(text);
                     const next = (Compositor.isNiri ? Mon.fromNiri(data) : Mon.fromHyprland(data)).sort((a, b) => a.x - b.x || a.y - b.y);
-                    if (root.rulesLoaded)
-                        root.restore(next);
+                    // Wake from the restored state, so a saved layout that lights a screen isn't overridden
+                    root.wake(root.rulesLoaded ? root.restore(next) : next);
                     // Unchanged reads must not rebuild the page's menus (that would close an open dropdown)
                     if (JSON.stringify(next) !== JSON.stringify(root.monitors))
                         root.monitors = next;
@@ -252,6 +278,15 @@ Singleton {
         }
 
         target: Compositor.isHyprland ? Hypr.monitors : null
+    }
+
+    // Niri has no output event on its IPC stream, but wl_output hotplug shows up here
+    Connections {
+        function onScreensChanged(): void {
+            root.refetchLater();
+        }
+
+        target: Compositor.isNiri ? Quickshell : null
     }
 
     Connections {

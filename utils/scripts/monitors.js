@@ -68,6 +68,16 @@ function fromNiri(outputs) {
     });
 }
 
+// Outputs to switch back on when nothing is lit (e.g. the laptop panel was turned off and the external
+// screen just got unplugged). Prefers built-in panels; Hyprland's own FALLBACK placeholder doesn't count.
+function wakeOutputs(mons) {
+    const real = mons.filter(m => m.name !== "FALLBACK");
+    if (!real.length || real.some(m => !m.disabled))
+        return [];
+    const internal = real.filter(m => /^(eDP|LVDS|DSI)/.test(m.name));
+    return (internal.length ? internal : real).map(m => Object.assign({}, m, { disabled: false, x: 0, y: 0 }));
+}
+
 // The settings a saved rule puts back (not modes/description, which come from the hardware)
 function layoutOf(m) {
     return { mode: m.mode, x: m.x, y: m.y, scale: m.scale, transform: m.transform, disabled: m.disabled, vrr: m.vrr, bitdepth: m.bitdepth, cm: m.cm };
