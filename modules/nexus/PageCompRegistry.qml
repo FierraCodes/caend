@@ -100,6 +100,14 @@ QtObject {
                 }
             }
         },
+        Component {
+            // Input
+            StackPage {
+                Component {
+                    InputPage {}
+                }
+            }
+        },
 
         // System
         Component {
