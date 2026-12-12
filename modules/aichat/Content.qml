@@ -8,7 +8,7 @@ import Caelestia.I18n
 import qs.components
 import qs.components.controls
 
-// Left drawer: a row of page tabs (AI chat, translator, anime, news) over the current page
+// Left drawer: a row of page tabs (AI chat, notes, translator, anime, news) over the current page
 Item {
     id: root
 
@@ -19,6 +19,11 @@ Item {
                 icon: "auto_awesome",
                 name: Tr.tr("Assistant"),
                 component: aiPage
+            },
+            notes: {
+                icon: "sticky_note_2",
+                name: Tr.tr("Notes"),
+                component: notesPage
             },
             translator: {
                 icon: "translate",
@@ -141,6 +146,15 @@ Item {
         AiPage {
             screenState: root.screenState
             current: root.currentId === "ai"
+        }
+    }
+
+    Component {
+        id: notesPage
+
+        NotesPage {
+            screenState: root.screenState
+            current: root.currentId === "notes"
         }
     }
 

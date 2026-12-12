@@ -1,9 +1,11 @@
 #include "cutils.hpp"
 
 #include <qdir.h>
+#include <qfile.h>
 #include <qfileinfo.h>
 #include <qloggingcategory.h>
 #include <qmetaobject.h>
+#include <qmimedatabase.h>
 #include <qqmlengine.h>
 #include <qquickitemgrabresult.h>
 #include <qquickwindow.h>
@@ -11,6 +13,8 @@
 #include <qtconcurrentrun.h>
 
 #include "util/metaenum.hpp"
+
+using Qt::StringLiterals::operator""_s;
 
 namespace {
 
@@ -92,7 +96,24 @@ bool CUtils::copyFile(const QUrl& source, const QUrl& target, bool overwrite) {
         return false;
     }
 
+    QDir().mkpath(QFileInfo(target.toLocalFile()).absolutePath());
     return QFile::copy(source.toLocalFile(), target.toLocalFile());
+}
+
+QString CUtils::fileDataUrl(const QString& path, qint64 maxBytes) {
+    QFile file(path);
+    if (file.size() > maxBytes) {
+        qCWarning(lcCUtils) << "fileDataUrl:" << path << "is larger than" << maxBytes << "bytes";
+        return {};
+    }
+    if (!file.open(QIODevice::ReadOnly)) {
+        qCWarning(lcCUtils) << "fileDataUrl: unable to read" << path;
+        return {};
+    }
+
+    const QByteArray data = file.readAll();
+    const auto mime = QMimeDatabase().mimeTypeForFileNameAndData(path, data).name();
+    return u"data:%1;base64,%2"_s.arg(mime, QString::fromLatin1(data.toBase64()));
 }
 
 bool CUtils::deleteFile(const QUrl& path) {

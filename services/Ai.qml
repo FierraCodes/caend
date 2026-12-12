@@ -6,6 +6,9 @@ import Quickshell.Io
 import Caelestia
 import Caelestia.Config
 import Caelestia.I18n
+import qs.services
+import qs.utils
+import "../utils/scripts/aiimages.js" as AiImages
 import "../utils/scripts/clistream.js" as CliStream
 
 // LLM chat for the AI sidebar. Requests stream through Caelestia's C++ HTTP client (no curl or scripts);
@@ -19,8 +22,13 @@ Singleton {
 
     readonly property string interfaceRole: "interface"
 
-    // [{ role: "user" | "assistant" | "interface", content: string, model: string, done: bool }]
+    // [{ role: "user" | "assistant" | "interface", content: string, images: [path], model: string, done: bool }]
     property list<var> messages: []
+    // Image files for the next message, copied into the cache so CLI agents can read them from $HOME
+    property list<string> attachments: []
+    readonly property string attachmentDir: `${Paths.cache}/ai`
+    // Formats both OpenAI-compatible APIs and Gemini accept
+    readonly property list<string> imageExtensions: ["png", "jpg", "jpeg", "webp"]
     property var reply: null // In-flight request, has abort()
     // A stopped CLI agent stays busy until it has exited, so the next run can't share its process
     readonly property bool busy: reply !== null || cliRun !== null
@@ -209,15 +217,46 @@ Singleton {
         };
     }
 
-    function addMessage(content: string, role: string): void {
+    function addMessage(content: string, role: string, images: var): void {
         messages = [...messages,
             {
                 role,
                 content,
+                images: images ?? [],
                 model: "",
                 done: true
             }
         ];
+    }
+
+    function isSupportedImage(path: string): bool {
+        const lower = path.toLowerCase();
+        return imageExtensions.some(e => lower.endsWith(`.${e}`));
+    }
+
+    function attachFile(path: string): void {
+        if (!isSupportedImage(path))
+            return;
+        const ext = path.includes(".") ? path.slice(path.lastIndexOf(".")) : "";
+        const target = `${attachmentDir}/${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}${ext}`;
+        if (CUtils.copyFile(Qt.resolvedUrl(path), Qt.resolvedUrl(target), false))
+            attachments = [...attachments, target];
+    }
+
+    // Attaches the clipboard image, if there is one
+    function pasteImage(): void {
+        ClipboardImage.save(`${attachmentDir}/${Date.now().toString(36)}`, path => {
+            if (path && root.isSupportedImage(path))
+                root.attachments = [...root.attachments, path];
+            else if (path)
+                CUtils.deleteFile(Qt.resolvedUrl(path));
+        });
+    }
+
+    // Drops a pending attachment and its staged copy (sent images stay, the chat shows them)
+    function detach(path: string): void {
+        attachments = attachments.filter(p => p !== path);
+        CUtils.deleteFile(Qt.resolvedUrl(path));
     }
 
     function clear(): void {
@@ -235,13 +274,14 @@ Singleton {
     // Text starting with "/" is a local command, anything else goes to the model
     function send(text: string): void {
         text = text.trim();
-        if (!text || busy)
+        if ((!text && attachments.length === 0) || busy)
             return;
         if (text.startsWith("/")) {
             runCommand(text);
             return;
         }
-        addMessage(text, "user");
+        addMessage(text, "user", attachments);
+        attachments = [];
         request();
     }
 
@@ -316,11 +356,7 @@ Singleton {
             body = {
                 contents: history.map(m => ({
                             role: m.role === "assistant" ? "model" : "user",
-                            parts: [
-                                {
-                                    text: m.content
-                                }
-                            ]
+                            parts: AiImages.geminiParts(m.content, (m.images ?? []).map(p => CUtils.fileDataUrl(p)))
                         })),
                 system_instruction: {
                     parts: [
@@ -348,7 +384,7 @@ Singleton {
                     },
                     ...history.map(m => ({
                                 role: m.role,
-                                content: m.content
+                                content: AiImages.openaiContent(m.content, (m.images ?? []).map(p => CUtils.fileDataUrl(p)))
                             }))]
             };
             headers = key ? {
@@ -432,7 +468,8 @@ Singleton {
     // Runs a CLI agent headless for the last user message, resuming its session from earlier turns
     function requestCli(model: var): void {
         const backend = cliBackends[model.backend];
-        const prompt = messages[messages.length - 1].content;
+        const last = messages[messages.length - 1];
+        const prompt = AiImages.cliPrompt(backend.format ?? "text", last.content, last.images ?? []);
         const session = cliSessions[model.backend];
         const home = Quickshell.env("HOME");
         const dir = GlobalConfig.ai.cliWorkingDir.replace(/^~(?=\/|$)/, home) || home;

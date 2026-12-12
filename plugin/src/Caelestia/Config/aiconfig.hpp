@@ -73,10 +73,11 @@ class AiConfig : public settings::ObjectNode {
     CONFIG_PROPERTY(QVariantList, cliBackends, {})
     // Working directory for CLI agents; empty means $HOME
     CONFIG_PROPERTY(QString, cliWorkingDir, {})
-    // Pages of the left drawer, in tab order: ai, translator, anime, news
+    // Pages of the left drawer, in tab order: ai, notes, translator, anime, news
     CONFIG_LIST(EntryList, pages,
         DEFAULT_ARG({
             LIST_ENTRY(ai, true),
+            LIST_ENTRY(notes, true),
             LIST_ENTRY(translator, true),
             LIST_ENTRY(anime, true),
             LIST_ENTRY(news, true),

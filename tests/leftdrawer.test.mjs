@@ -45,3 +45,14 @@ assert.equal(B.parse("danbooru", dan, true).length, 2);
 assert.deepEqual(B.parse("danbooru", "{\"success\":false}", false), []);
 
 console.log("leftdrawer tests passed");
+
+// AI images
+const I = load("aiimages.js", "openaiContent, geminiParts, cliPrompt");
+assert.equal(I.openaiContent("hi", []), "hi");
+assert.equal(I.openaiContent("hi", [""]), "hi");
+assert.deepEqual(I.openaiContent("hi", ["data:image/png;base64,QUJD"]), [{ type: "text", text: "hi" }, { type: "image_url", image_url: { url: "data:image/png;base64,QUJD" } }]);
+assert.deepEqual(I.geminiParts("hi", ["data:image/jpeg;base64,QUJD", ""]), [{ text: "hi" }, { inline_data: { mime_type: "image/jpeg", data: "QUJD" } }]);
+assert.equal(I.cliPrompt("claude", "hi", []), "hi");
+assert.equal(I.cliPrompt("gemini", "hi", ["/a b.png"]), "hi\n\n@/a\\ b.png");
+assert.match(I.cliPrompt("claude", "hi", ["/a.png"]), /\/a\.png$/);
+console.log("aiimages tests passed");
