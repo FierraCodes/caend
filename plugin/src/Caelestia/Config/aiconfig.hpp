@@ -1,11 +1,49 @@
 #pragma once
 
+#include <qvariantlist.h>
+
 #include "settings/objectnode.hpp"
 #include "common.hpp"
 
 using Qt::StringLiterals::operator""_s;
 
 namespace caelestia::shell::config {
+
+class AiTranslator : public settings::ObjectNode {
+    CONFIG_NODE(AiTranslator, settings::ObjectNode)
+
+    // Language codes such as "en" or "ja"; "auto" detects the source / uses the UI language as target
+    CONFIG_GLOBAL_PROPERTY(QString, sourceLanguage, u"auto"_s)
+    CONFIG_GLOBAL_PROPERTY(QString, targetLanguage, u"auto"_s)
+    // Milliseconds of typing pause before translating
+    CONFIG_GLOBAL_PROPERTY(int, delay, 400)
+};
+
+class AiBooru : public settings::ObjectNode {
+    CONFIG_NODE(AiBooru, settings::ObjectNode)
+
+    // yandere, konachan, danbooru or safebooru
+    CONFIG_GLOBAL_PROPERTY(QString, provider, u"yandere"_s)
+    CONFIG_GLOBAL_PROPERTY(int, limit, 20)
+    CONFIG_GLOBAL_PROPERTY(bool, allowNsfw, false)
+};
+
+class AiNews : public settings::ObjectNode {
+    CONFIG_NODE(AiNews, settings::ObjectNode)
+
+    // RSS or Atom feeds: [{ "name", "url", "enabled" (default true) }]
+    CONFIG_GLOBAL_PROPERTY(QVariantList, feeds,
+        QVariantList({
+            settings::vmap({ { u"name"_s, u"Hacker News"_s }, { u"url"_s, u"https://hnrss.org/frontpage"_s } }),
+            settings::vmap(
+                { { u"name"_s, u"BBC World"_s }, { u"url"_s, u"https://feeds.bbci.co.uk/news/world/rss.xml"_s } }),
+            settings::vmap(
+                { { u"name"_s, u"The Verge"_s }, { u"url"_s, u"https://www.theverge.com/rss/index.xml"_s } }),
+        }))
+    // Feeds are fetched when the page opens and its last fetch is older than this
+    CONFIG_GLOBAL_PROPERTY(int, refreshMinutes, 30)
+    CONFIG_GLOBAL_PROPERTY(int, maxItemsPerFeed, 20)
+};
 
 class AiConfig : public settings::ObjectNode {
     CONFIG_NODE(AiConfig, settings::ObjectNode)
@@ -28,6 +66,25 @@ class AiConfig : public settings::ObjectNode {
     CONFIG_PROPERTY(QVariantList, providers, {})
     // Extra OpenAI-compatible models: [{ "name", "model", "endpoint", "keyId" (optional) }]
     CONFIG_PROPERTY(QVariantList, extraModels, {})
+    // CLI agents as backends, picked with /model cli:<id>. Presets: claude, agy, gemini. Entries override a
+    // preset's fields by id or add a new one: [{ "id", "name", "command": [binary, ...args, "{PROMPT}"],
+    // "resume": ["--resume", "{SESSION}"], "format" ("claude", "agy", "gemini" or "text"), "fullAccess",
+    // "fullAccessArgs" }]. fullAccess (default false) lets the agent edit files and run commands unasked.
+    CONFIG_PROPERTY(QVariantList, cliBackends, {})
+    // Working directory for CLI agents; empty means $HOME
+    CONFIG_PROPERTY(QString, cliWorkingDir, {})
+    // Pages of the left drawer, in tab order: ai, notes, translator, anime, news
+    CONFIG_LIST(EntryList, pages,
+        DEFAULT_ARG({
+            LIST_ENTRY(ai, true),
+            LIST_ENTRY(notes, true),
+            LIST_ENTRY(translator, true),
+            LIST_ENTRY(anime, true),
+            LIST_ENTRY(news, true),
+        }))
+    CONFIG_GLOBAL_SUBOBJECT(AiTranslator, translator)
+    CONFIG_GLOBAL_SUBOBJECT(AiBooru, booru)
+    CONFIG_GLOBAL_SUBOBJECT(AiNews, news)
 };
 
 } // namespace caelestia::shell::config

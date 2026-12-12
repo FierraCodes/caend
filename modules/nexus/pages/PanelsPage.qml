@@ -59,7 +59,7 @@ PageBase {
 
         NavRow {
             icon: "smart_toy"
-            text: Tr.tr("AI chat")
+            text: Tr.tr("Left drawer")
             subtext: Config.ai.enabled ? Tr.trCtx("Enabled", "panel status") : Tr.trCtx("Disabled", "panel status")
             onClicked: root.nState.openSubPage(12)
         }

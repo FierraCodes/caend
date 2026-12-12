@@ -162,6 +162,8 @@ The `Login` keyring's password must match your account password, and it should b
 keyring. In Seahorse, right-click `Login` and use **Change Password** if they differ, then **Set as default**.
 The lock screen's "Unlock keyring" option (on by default) uses the same module, so after unlocking the
 screen the keyring is unlocked too.
+Logging in with your face instead? See [docs/greeter.md](docs/greeter.md#unlock-the-keyring-with-your-face)
+(`sudo caend-keyring seal`).
 
 ### Face unlock for admin prompts (optional)
 
@@ -593,7 +595,8 @@ For example, to automatically hide the bar on the monitor named `DP-1`:
             "autoHide": true,
             "blur": false,
             "rounding": 1,
-            "spacing": 1
+            "spacing": 1,
+            "centerGap": 0.2
         }
     },
     "bar": {

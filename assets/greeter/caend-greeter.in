@@ -161,7 +161,24 @@ EOF
         elif grep -q pam_howdy "$pam" && ! grep -q caend-greeter/face "$pam"; then
             sed -i "0,/^auth.*pam_howdy/s||$gate\\n&|" "$pam" # older install: gate the existing line
         fi
-        grep -q pam_howdy "$pam" && echo "Face login on: press Enter on an empty password to scan (the keyring stays locked after a face login)"
+        grep -q pam_howdy "$pam" && echo "Face login on: press Enter on an empty password to scan (to unlock the keyring too: sudo caend-keyring seal, then sudo caend-keyring install)"
+    fi
+
+    # The login screen's own PAM service (greetd 0.10+ falls back to greetd's without it). It asks for nothing,
+    # so the login stack's jump lines (face/keyring gates end a password-less setcred on PAM_IGNORE) or a module
+    # that breaks later (like pam_p11 after an update) can't stop greetd at boot with a blank tty1
+    gpam=/etc/pam.d/greetd-greeter
+    if [ ! -e "$gpam" ]; then
+        cat > "$gpam" << 'EOF'
+#%PAM-1.0
+# caend-greeter: the login screen runs as the greeter user without a password; session setup as for a login
+auth       required     pam_succeed_if.so quiet user = greeter
+auth       required     pam_permit.so
+account    required     pam_succeed_if.so quiet user = greeter
+account    required     pam_permit.so
+password   required     pam_deny.so
+session    include      greetd
+EOF
     fi
 
     runuser -u "$user" -- "$0" sync
@@ -169,7 +186,7 @@ EOF
     # The greeter itself logs in through greetd-greeter (greetd 0.10+) or greetd
     broken=$(pam_broken greetd-greeter; pam_broken greetd)
     if [ -n "$broken" ]; then
-        printf '\nDo NOT enable greetd yet: these PAM modules are broken, so greetd would fail at boot:\n%s\n' "$broken" >&2
+        printf '\nThese PAM modules are broken, so logging in through greetd would fail:\n%s\n' "$broken" >&2
         echo "Reinstall the package that owns each one (pacman -Qo <path>), or remove its line, then rerun this." >&2
         exit 1
     fi
@@ -180,7 +197,7 @@ Done. To switch to the caend login screen:
   sudo systemctl disable display-manager.service   # if another login manager is enabled
   sudo systemctl enable greetd.service
 Then reboot. If your shell profile starts uwsm/Hyprland on tty1, remove that so it doesn't race greetd.
-Undo: sudo systemctl disable greetd (and restore $cfg.bak / $pam.bak).
+Undo: sudo systemctl disable greetd (and restore $cfg.bak / $pam.bak, delete $gpam).
 EOF
 }
 

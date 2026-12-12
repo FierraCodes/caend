@@ -85,17 +85,9 @@ Singleton {
     function reloadHyprRules(): void {
         if (!Compositor.capabilities.layerRules)
             return; // Niri: set layer-rule for these namespaces in config.kdl
-        let rule, trEnabled;
-        if (Hypr.usingLua) {
-            rule = `eval hl.layer_rule({ match = { namespace = "^caelestia-(drawers|polkit|lock-osd|network-prompt)$" }, %1 = %2 })`;
-            trEnabled = transparency.enabled;
-        } else {
-            rule = "keyword layerrule %1 %2, match:namespace ^caelestia-(drawers|polkit|lock-osd|network-prompt)$";
-            trEnabled = transparency.enabled ? 1 : 0;
-        }
+        const rule = `eval hl.layer_rule({ match = { namespace = "^caelestia-(drawers|polkit|lock-osd|network-prompt)$" }, %1 = %2 })`;
         // Fade (not slide) when shell layers like the polkit dialog map and unmap
-        const anim = Hypr.usingLua ? '"fade"' : "fade";
-        Hypr.extras.batchMessage([rule.arg("blur").arg(trEnabled), rule.arg("ignore_alpha").arg(Math.max(0, transparency.base - 0.03)), rule.arg("animation").arg(anim)]);
+        Hypr.extras.batchMessage([rule.arg("blur").arg(transparency.enabled), rule.arg("ignore_alpha").arg(Math.max(0, transparency.base - 0.03)), rule.arg("animation").arg('"fade"')]);
     }
 
     function requestReloadHyprRules(): void {

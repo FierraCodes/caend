@@ -82,6 +82,16 @@ Item {
     Notifications.Wrapper {
         id: notifications
 
+        // Popups on the dashboard's edge and in its span drop below it (or rise above it) while it is open.
+        // The right column is left alone: the sidebar hangs off it.
+        readonly property real dashboardShift: {
+            const d = dashboard;
+            const shown = d.height * (1 - d.offsetScale);
+            if (shown <= 0 || root.notifsInColumn || d.fromBottom !== root.notifsBottom || x >= d.x + d.width || x + width <= d.x)
+                return 0;
+            return shown + Tokens.padding.medium;
+        }
+
         screenState: root.screenState
         sidebarPanel: sidebar
         osdPanel: osdWrapper
@@ -96,7 +106,7 @@ Item {
         // Swapping anchors live can leave both set for a moment, stretching the panel and keeping that
         // size; x/y bindings can flip sides safely
         x: root.notifsCentre ? (parent.width - width) / 2 : root.notifsLeft ? root.notifsGap : parent.width - width - root.notifsGap
-        y: root.notifsBottom ? parent.height - height - anchors.bottomMargin - root.notifsGap : anchors.topMargin + root.notifsGap
+        y: root.notifsBottom ? parent.height - height - anchors.bottomMargin - root.notifsGap - dashboardShift : anchors.topMargin + root.notifsGap + dashboardShift
     }
 
     Item {

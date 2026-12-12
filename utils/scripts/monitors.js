@@ -83,17 +83,6 @@ function layoutOf(m) {
     return { mode: m.mode, x: m.x, y: m.y, scale: m.scale, transform: m.transform, disabled: m.disabled, vrr: m.vrr, bitdepth: m.bitdepth, cm: m.cm };
 }
 
-function hyprConfLine(m) {
-    if (m.disabled)
-        return `monitor = ${m.name}, disable`;
-    let line = `monitor = ${m.name}, ${m.mode}, ${m.x}x${m.y}, ${m.scale}, transform, ${m.transform}, vrr, ${m.vrr ? 1 : 0}`;
-    if (m.bitdepth === 10)
-        line += ", bitdepth, 10";
-    if (m.cm && m.cm !== "auto")
-        line += `, cm, ${m.cm}`;
-    return line;
-}
-
 function hyprLuaLine(m) {
     const q = s => `"${String(s).replace(/["\\]/g, "\\$&")}"`;
     if (m.disabled)

@@ -91,7 +91,7 @@ Singleton {
             superHeld = false;
         if (Compositor.isHyprland) {
             const map = open ? "caend-cheatsheet" : "reset";
-            Hypr.dispatch(Hypr.usingLua ? `hl.dsp.submap("${map}")` : `submap ${map}`);
+            Hypr.dispatch(`hl.dsp.submap(${Hypr.luaString(map)})`);
         }
     }
 

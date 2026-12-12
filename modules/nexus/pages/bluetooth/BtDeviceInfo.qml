@@ -6,8 +6,10 @@ import Quickshell.Bluetooth
 import Caelestia.Components
 import Caelestia.Config
 import Caelestia.I18n
+import Caelestia.Services
 import qs.components
 import qs.components.controls
+import qs.components.widgets
 import qs.services
 import qs.utils
 import qs.modules.nexus.common
@@ -17,6 +19,11 @@ PageBase {
 
     readonly property BluetoothDevice device: nState.selectedBtDevice
     readonly property bool connected: device?.state === BluetoothDeviceState.Connected
+    // BudsLink object paths end in BlueZ's dev_AA_BB_CC_DD_EE_FF
+    readonly property var buds: {
+        const suffix = `/dev_${String(device?.address ?? "").replace(/:/g, "_")}`;
+        return device ? BudsLink.devices.find(d => d.path.endsWith(suffix)) ?? null : null;
+    }
     readonly property bool loading: device?.state === BluetoothDeviceState.Connecting || device?.state === BluetoothDeviceState.Disconnecting
 
     readonly property string statusText: {
@@ -27,7 +34,7 @@ PageBase {
             return Tr.trCtx("Connected • %1", "bluetooth device state with battery").arg(Strings.percentOne(device.battery));
         if (connected)
             return Tr.trCtx("Connected", "bluetooth device state");
-        return device.bonded ? Tr.trCtx("Paired", "bluetooth device state") : Tr.trCtx("Not paired", "bluetooth device state");
+        return device.paired ? Tr.trCtx("Paired", "bluetooth device state") : Tr.trCtx("Not paired", "bluetooth device state");
     }
 
     onDeviceChanged: {
@@ -182,6 +189,30 @@ PageBase {
             onToggled: {
                 if (root.device)
                     root.device.wakeAllowed = checked;
+            }
+        }
+
+        // Earbud controls from BudsLink
+        ConnectedRect {
+            Layout.topMargin: Tokens.spacing.large - parent.spacing
+            Layout.fillWidth: true
+            implicitHeight: budsLoader.implicitHeight + Tokens.padding.large * 2
+            visible: !!root.buds
+            first: true
+            last: true
+
+            Loader {
+                id: budsLoader
+
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.margins: Tokens.padding.large
+                active: !!root.buds
+
+                sourceComponent: BudsLinkDevice {
+                    modelData: root.buds
+                }
             }
         }
 

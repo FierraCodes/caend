@@ -17,11 +17,13 @@ qml_module(caelestia-services
         lyriccandidate.cpp
         lyrics.cpp
         sessionmanager.cpp
+        budslink.cpp
         networkagent.cpp
         nmvpn.cpp
         networkusage.cpp
         hyprdevices.cpp
         hyprextras.cpp
+        hidbattery.cpp
     LIBRARIES
         Qt::Concurrent
         Qt::DBus
