@@ -148,7 +148,13 @@ PageBase {
                 subtext: Tr.tr("How pointer speed scales with movement")
                 menuItems: root.accelItems
                 active: root.accelItems.find(i => i.value === HyprInput.getString("input:accel_profile")) ?? root.accelItems[0]
-                onSelected: item => HyprInput.set("input:accel_profile", item.value)
+                onSelected: item => {
+                    // Hyprland rejects an empty profile, so Default means dropping our override
+                    if (item.value)
+                        HyprInput.set("input:accel_profile", item.value);
+                    else
+                        HyprInput.unset("input:accel_profile");
+                }
             }
 
             StepperRow {

@@ -66,6 +66,17 @@ Singleton {
         saveTimer.restart();
     }
 
+    // Drop one override and reload, for values Hyprland won't take back directly (e.g. an empty accel_profile)
+    function unset(key: string): void {
+        if (!supported || !(key in saved))
+            return;
+        const next = Object.assign({}, saved);
+        delete next[key];
+        saved = next;
+        reloadAfterSave = true;
+        save();
+    }
+
     function reset(): void {
         if (!supported)
             return;
