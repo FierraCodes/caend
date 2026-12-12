@@ -122,14 +122,10 @@ bool HyprKeyboard::updateLastIpcObject(const QJsonObject& object) {
     if (last.value(u"capsLock"_s) != object.value(u"capsLock"_s)) {
         dirty = true;
         emit capsLockChanged();
-        if (isMain)
-            toastCapsLock(object.value(u"capsLock"_s).toBool());
     }
     if (last.value(u"numLock"_s) != object.value(u"numLock"_s)) {
         dirty = true;
         emit numLockChanged();
-        if (isMain)
-            toastNumLock(object.value(u"numLock"_s).toBool());
     }
     if (last.value(u"main"_s) != object.value(u"main"_s)) {
         dirty = true;
@@ -143,6 +139,38 @@ HyprDevices::HyprDevices(QObject* parent)
 
 QQmlListProperty<HyprKeyboard> HyprDevices::keyboards() {
     return { this, &m_keyboards };
+}
+
+bool HyprDevices::capsLock() const {
+    return m_capsLock;
+}
+
+bool HyprDevices::numLock() const {
+    return m_numLock;
+}
+
+// Lock state comes from any keyboard, not the "main" one: main is whichever device sent the last key, which is
+// an IME's virtual keyboard (fcitx5) or a hotkey device far more often than the keyboard that holds the lock.
+// shortcut: Hyprland keeps locks per keyboard, so caps on one board and off on another reads as on; fine for one
+// typing keyboard, revisit if people mix two and complain.
+void HyprDevices::updateLocks() {
+    const auto caps = std::ranges::any_of(m_keyboards, &HyprKeyboard::capsLock);
+    const auto num = std::ranges::any_of(m_keyboards, &HyprKeyboard::numLock);
+    const auto toast = m_populated; // The first read is the startup state, not a change
+
+    m_populated = true;
+    if (caps != m_capsLock) {
+        m_capsLock = caps;
+        emit capsLockChanged();
+        if (toast)
+            toastCapsLock(caps);
+    }
+    if (num != m_numLock) {
+        m_numLock = num;
+        emit numLockChanged();
+        if (toast)
+            toastNumLock(num);
+    }
 }
 
 bool HyprDevices::updateLastIpcObject(const QJsonObject& object) {
@@ -183,6 +211,7 @@ bool HyprDevices::updateLastIpcObject(const QJsonObject& object) {
     if (dirty) {
         emit keyboardsChanged();
     }
+    updateLocks();
 
     return dirty;
 }

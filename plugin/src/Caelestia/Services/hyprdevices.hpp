@@ -56,19 +56,30 @@ class HyprDevices : public QObject {
 
     Q_PROPERTY(QQmlListProperty<caelestia::shell::services::hypr::HyprKeyboard> keyboards READ keyboards NOTIFY
             keyboardsChanged)
+    Q_PROPERTY(bool capsLock READ capsLock NOTIFY capsLockChanged)
+    Q_PROPERTY(bool numLock READ numLock NOTIFY numLockChanged)
 
 public:
     explicit HyprDevices(QObject* parent = nullptr);
 
     [[nodiscard]] QQmlListProperty<HyprKeyboard> keyboards();
+    [[nodiscard]] bool capsLock() const;
+    [[nodiscard]] bool numLock() const;
 
     bool updateLastIpcObject(const QJsonObject& object);
 
 signals:
     void keyboardsChanged();
+    void capsLockChanged();
+    void numLockChanged();
 
 private:
     QList<HyprKeyboard*> m_keyboards;
+    bool m_capsLock = false;
+    bool m_numLock = false;
+    bool m_populated = false;
+
+    void updateLocks();
 };
 
 } // namespace caelestia::shell::services::hypr
