@@ -20,6 +20,9 @@ ConnectedRect {
 
     signal moved(value: real)
 
+    // The spin box's +/- assign its value, which drops the binding; follow outside changes (e.g. a reset) anyway
+    onValueChanged: spinBox.value = value
+
     Layout.fillWidth: true
     implicitHeight: rowLayout.implicitHeight + rowLayout.anchors.margins * 2
 
@@ -55,6 +58,8 @@ ConnectedRect {
         }
 
         StyledSpinBox {
+            id: spinBox
+
             from: root.from
             to: root.to
             stepSize: root.stepSize
