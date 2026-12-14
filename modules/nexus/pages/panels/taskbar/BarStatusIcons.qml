@@ -10,6 +10,7 @@ PageBase {
 
     readonly property var builtinIcons: ({
             lockStatus: Tr.tr("Lock keys"),
+            privacy: Tr.tr("Privacy (mic, camera, screen share in use)"),
             kbLayout: Tr.tr("Keyboard layout"),
             inputMethod: Tr.tr("Input method (fcitx5)"),
             audio: Tr.tr("Speakers"),

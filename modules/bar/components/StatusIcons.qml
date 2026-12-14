@@ -46,6 +46,8 @@ StyledRect {
             return !Compositor.capsLock && !Compositor.numLock;
         if (entry.id === "inputMethod")
             return !Fcitx.available;
+        if (entry.id === "privacy")
+            return !Privacy.active;
         return false;
     }
 
@@ -86,6 +88,14 @@ StyledRect {
                     delegate: EntryWrapper {
                         LockStatus {
                             colour: root.colour
+                            parentSpacing: root.spacing
+                        }
+                    }
+                }
+                DelegateChoice {
+                    roleValue: "privacy"
+                    delegate: EntryWrapper {
+                        PrivacyStatus {
                             parentSpacing: root.spacing
                         }
                     }
