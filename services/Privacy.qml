@@ -40,6 +40,6 @@ Singleton {
     // properties are only filled in for bound nodes. Built from the raw links, not micLinks,
     // because micLinks needs the target's properties to decide.
     PwObjectTracker {
-        objects: Pipewire.linkGroups.values.filter(g => g.source?.type === PwNodeType.VideoSource || g.target?.type === PwNodeType.AudioInStream).flatMap(g => [g.source, g.target])
+        objects: Pipewire.linkGroups.values.filter(g => g.source?.type === PwNodeType.VideoSource || g.target?.type === PwNodeType.AudioInStream).reduce((objs, g) => objs.concat([g.source, g.target]), []) // V4 has no flatMap
     }
 }
