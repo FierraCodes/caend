@@ -23,6 +23,7 @@ Singleton {
     readonly property list<NotifData> popups: [...oneTime, ...list].filter(n => n.popup).sort((a, b) => b.time - a.time)
 
     property bool loaded
+    property bool toastsLoaded // Gates onToastAdded so a toast is never taken from both the backlog and the signal
 
     function hasFullscreen(): bool {
         return Compositor.anyFullscreen();
@@ -70,6 +71,7 @@ Singleton {
         for (let i = toasts.length - 1; i >= 0; i--)
             if (!toasts[i].closed)
                 addToast(toasts[i]);
+        toastsLoaded = true;
     }
 
     onListChanged: {
@@ -97,6 +99,7 @@ Singleton {
         }
 
         target: Toaster
+        enabled: root.toastsLoaded
     }
 
     Timer {
