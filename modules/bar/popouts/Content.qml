@@ -129,6 +129,11 @@ Item {
             sourceComponent: LockStatus {}
         }
 
+        Popout {
+            name: "privacy"
+            sourceComponent: PrivacyPopout {}
+        }
+
         // fcitx5's own tray menu: input method list, configure, restart
         Popout {
             name: "inputmethod"
