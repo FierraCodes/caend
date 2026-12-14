@@ -14,6 +14,7 @@ using Qt::StringLiterals::operator""_s;
 class UtilitiesToasts : public settings::ObjectNode {
     CONFIG_NODE(UtilitiesToasts, settings::ObjectNode)
 
+    // Unused since toasts became one-time notifications (notifs.fullscreen applies); kept so old configs load cleanly
     CONFIG_PROPERTY(QString, fullscreen, u"off"_s)
     CONFIG_PROPERTY(bool, configLoaded, true)
     CONFIG_PROPERTY(bool, chargingChanged, true)
@@ -77,7 +78,7 @@ class UtilitiesConfig : public settings::ObjectNode {
     CONFIG_NODE(UtilitiesConfig, settings::ObjectNode)
 
     CONFIG_PROPERTY(bool, enabled, true)
-    CONFIG_PROPERTY(int, maxToasts, 4)
+    CONFIG_PROPERTY(int, maxToasts, 4) // Unused since toasts became one-time notifications; kept for old configs
     // Dims the screen when its content is very bright (Hyprland screen shader): "off", "weak" or "strong"
     CONFIG_GLOBAL_PROPERTY(QString, antiFlashbang, u"off"_s)
     // Mix the default microphone into screen recordings (with system audio when recording "with sound")

@@ -22,7 +22,8 @@ Item {
     anchors.fill: parent
     anchors.margins: Tokens.padding.medium
 
-    Component.onCompleted: Notifs.list.forEach(n => n.popup = false)
+    // One-time popups have no tray entry, so opening the sidebar simply drops them
+    Component.onCompleted: [...Notifs.list, ...Notifs.oneTime].forEach(n => n.popup = false)
 
     Item {
         id: title

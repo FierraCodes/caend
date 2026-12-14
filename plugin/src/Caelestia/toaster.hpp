@@ -76,6 +76,7 @@ public:
 
 signals:
     void toastsChanged();
+    void toastAdded(caelestia::shell::Toast* toast);
 
 private:
     explicit Toaster(QObject* parent = nullptr);

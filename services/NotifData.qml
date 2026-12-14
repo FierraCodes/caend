@@ -14,6 +14,9 @@ QtObject {
 
     property bool popup
     property bool closed
+    // One-time: shown as a popup only, never kept in Notifs.list (tray, history, lock screen)
+    property bool oneTime
+    property string materialIcon // Shell messages carry a Material Symbols icon instead of an app icon
     property var locks: new Set()
 
     property date time: new Date()
@@ -60,7 +63,7 @@ QtObject {
         interval: notif.expireTimeout > 0 ? notif.expireTimeout : notif.hasFullscreen ? GlobalConfig.notifs.fullscreenExpireTimeout : GlobalConfig.notifs.defaultExpireTimeout
         onTriggered: {
             // Always expire if the active workspace has a fullscreen window
-            if (GlobalConfig.notifs.expire || notif.hasFullscreen)
+            if (GlobalConfig.notifs.expire || notif.hasFullscreen || notif.oneTime)
                 notif.popup = false;
         }
     }
@@ -209,11 +212,22 @@ QtObject {
 
     function close(): void {
         closed = true;
-        if (locks.size === 0 && Notifs.list.includes(this)) {
+        if (locks.size > 0)
+            return;
+        if (oneTime && Notifs.oneTime.includes(this))
+            Notifs.oneTime = Notifs.oneTime.filter(n => n !== this);
+        else if (!oneTime && Notifs.list.includes(this))
             Notifs.list = Notifs.list.filter(n => n !== this);
-            notification?.dismiss();
-            destroy();
-        }
+        else
+            return;
+        notification?.dismiss();
+        destroy();
+    }
+
+    // A one-time popup that leaves the screen is gone for good
+    onPopupChanged: {
+        if (oneTime && !popup)
+            close();
     }
 
     Component.onCompleted: {
