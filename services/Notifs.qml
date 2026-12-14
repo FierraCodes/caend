@@ -188,7 +188,7 @@ Singleton {
         name: "clearNotifs"
         description: "Clear all notifications"
         onPressed: {
-            for (const notif of root.list.slice())
+            for (const notif of [...root.list, ...root.oneTime])
                 notif.close();
         }
     }
@@ -205,7 +205,7 @@ Singleton {
 
     IpcHandler {
         function clear(): void {
-            for (const notif of root.list.slice())
+            for (const notif of [...root.list, ...root.oneTime])
                 notif.close();
         }
 
