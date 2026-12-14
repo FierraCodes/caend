@@ -10,11 +10,15 @@ import qs.components.misc
 import qs.services
 
 Scope {
-    // Hyprland-only: niri has no session lock restore
-    Component.onCompleted: if (Compositor.isHyprland) Hypr.extras.batchRequest(["j/getoption misc:allow_session_lock_restore", "j/locked"], (allowRestore, locked) => {
-        if (allowRestore.bool && locked.locked)
-            SessionManager.lockRequested();
-    })
+    Component.onCompleted: {
+        // Hyprland-only: niri has no session lock restore
+        if (!Compositor.isHyprland)
+            return;
+        Hypr.extras.batchRequest(["j/getoption misc:allow_session_lock_restore", "j/locked"], (allowRestore, locked) => {
+            if (allowRestore.bool && locked.locked)
+                SessionManager.lockRequested();
+        });
+    }
 
     WlSessionLock {
         id: lock
