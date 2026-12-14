@@ -1,9 +1,10 @@
 #pragma once
 
+#include <qjsvalue.h>
 #include <qlocalsocket.h>
 #include <qobject.h>
+#include <qpointer.h>
 #include <qqmlintegration.h>
-#include <qsharedpointer.h>
 #include <qvariant.h>
 
 namespace caelestia::shell::services::hypr {
@@ -28,6 +29,7 @@ public:
 
     Q_INVOKABLE void message(const QString& message);
     Q_INVOKABLE void batchMessage(const QStringList& messages);
+    Q_INVOKABLE void batchRequest(const QStringList& requests, const QJSValue& callback);
     Q_INVOKABLE void applyOptions(const QVariantHash& options);
 
     Q_INVOKABLE void refreshOptions();
@@ -39,7 +41,12 @@ signals:
     void bindsChanged();
 
 private:
-    using SocketPtr = QSharedPointer<QLocalSocket>;
+    using SocketPtr = QPointer<QLocalSocket>;
+
+    struct SocketState {
+        SocketPtr socket;
+        quint8 generation = 0;
+    };
 
     QString m_requestSocket;
     QString m_eventSocket;
@@ -50,15 +57,17 @@ private:
     HyprDevices* const m_devices;
     QVariantList m_binds;
 
-    SocketPtr m_optionsRefresh;
-    SocketPtr m_devicesRefresh;
-    SocketPtr m_bindsRefresh;
+    SocketState m_optionsRefresh;
+    SocketState m_devicesRefresh;
+    SocketState m_bindsRefresh;
 
     void socketError(QLocalSocket::LocalSocketError error) const;
     void socketStateChanged(QLocalSocket::LocalSocketState state);
     void readEvent();
     void handleEvent(const QString& event);
 
+    void makeSingleRequestJson(
+        SocketState& state, const QString& request, const std::function<void(bool, QJsonDocument)>& callback);
     SocketPtr makeRequestJson(const QString& request, const std::function<void(bool, QJsonDocument)>& callback);
     SocketPtr makeRequest(const QString& request, const std::function<void(bool, QByteArray)>& callback);
 };

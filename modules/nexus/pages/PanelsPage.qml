@@ -51,17 +51,24 @@ PageBase {
         }
 
         NavRow {
+            icon: "tune"
+            text: Tr.tr("OSD")
+            subtext: Config.osd.enabled ? Tr.trCtx("Enabled", "panel status") : Tr.trCtx("Disabled", "panel status")
+            onClicked: root.nState.openSubPage(6)
+        }
+
+        NavRow {
             icon: "lock"
             text: Tr.tr("Lock screen")
             subtext: GlobalConfig.lock.unlockKeyring ? Tr.tr("Unlocks keyring") : Tr.tr("Keyring left locked")
-            onClicked: root.nState.openSubPage(11)
+            onClicked: root.nState.openSubPage(12)
         }
 
         NavRow {
             icon: "smart_toy"
             text: Tr.tr("Left drawer")
             subtext: Config.ai.enabled ? Tr.trCtx("Enabled", "panel status") : Tr.trCtx("Disabled", "panel status")
-            onClicked: root.nState.openSubPage(12)
+            onClicked: root.nState.openSubPage(13)
         }
 
         NavRow {
@@ -69,7 +76,7 @@ PageBase {
             icon: "workspaces"
             text: Tr.tr("Special workspaces")
             subtext: Tr.tr("%1 configured").arg(GlobalConfig.general.specialWorkspaces.length)
-            onClicked: root.nState.openSubPage(13)
+            onClicked: root.nState.openSubPage(14)
         }
     }
 }

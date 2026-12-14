@@ -14,6 +14,7 @@ class OsdConfig : public settings::ObjectNode {
     CONFIG_PROPERTY(bool, enableMicrophone, false)
     // How long the caps/num lock pill stays up, in ms
     CONFIG_GLOBAL_PROPERTY(int, lockKeysHideDelay, 750)
+    CONFIG_PROPERTY(bool, showOnHover, true)
 };
 
 } // namespace caelestia::shell::config

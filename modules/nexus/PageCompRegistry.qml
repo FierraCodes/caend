@@ -144,6 +144,9 @@ QtObject {
                 Component {
                     UtilitiesPanel {}
                 }
+                Component {
+                    OsdPanel {}
+                }
 
                 // Taskbar component sub-pages
                 Component {
@@ -162,7 +165,7 @@ QtObject {
                     BarClock {}
                 }
 
-                // caend panels (indices 11-13)
+                // caend panels (indices 12-14)
                 Component {
                     LockPanel {}
                 }
