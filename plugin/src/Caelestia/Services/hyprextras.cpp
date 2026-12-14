@@ -148,8 +148,11 @@ void HyprExtras::refreshOptions() {
 
         for (const auto& o : std::as_const(options)) {
             const auto obj = o.toObject();
-            const auto key = obj.value(u"value"_s).toString();
-            const auto value = obj.value(u"data"_s).toObject().value(u"current"_s).toVariant();
+            // Newer Hyprland lists { name, current }; older ones { value, data: { current } }
+            const bool flat = obj.contains(u"name"_s);
+            const auto key = obj.value(flat ? u"name"_s : u"value"_s).toString();
+            const auto value =
+                (flat ? obj.value(u"current"_s) : obj.value(u"data"_s).toObject().value(u"current"_s)).toVariant();
             if (m_options.value(key) != value) {
                 dirty = true;
                 m_options.insert(key, value);
