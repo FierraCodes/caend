@@ -4,6 +4,10 @@
 //@ pragma DefaultEnv QSG_RENDER_LOOP=threaded
 //@ pragma DefaultEnv QT_QUICK_FLICKABLE_WHEEL_DECELERATION=10000
 //@ pragma DefaultEnv QT_IM_MODULES=wayland;fcitx
+// Pin Qt's FFmpeg hw codecs: by default it probes every type (CUDA first), which loads the NVIDIA driver
+// into the shell and keeps a hybrid laptop's dGPU awake. VAAPI is tried first, CUDA stays as a fallback.
+//@ pragma DefaultEnv QT_FFMPEG_DECODING_HW_DEVICE_TYPES=vaapi,cuda
+//@ pragma DefaultEnv QT_FFMPEG_ENCODING_HW_DEVICE_TYPES=vaapi,cuda
 
 import QtQuick
 import Quickshell

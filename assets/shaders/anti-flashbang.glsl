@@ -1,14 +1,14 @@
 #version 300 es
 // Based on end4's illogical-impulse anti-flashbang shader (GPL-3.0), https://github.com/end-4/dots-hyprland
-// Runs for every pixel, so the brightness estimate uses a 5x5 jittered grid (25 fetches) instead of 100
-// random points: 4x fewer texture reads per pixel, same coverage of the screen.
+// Runs for every pixel of every frame, so the brightness estimate uses a 3x3 jittered grid (9 fetches) instead of 100
+// random points: 11x fewer texture reads per pixel, still one sample per screen ninth.
 precision highp float;
 
 in vec2 v_texcoord;
 uniform sampler2D tex;
 out vec4 fragColor;
 
-const int GRID = 5;
+const int GRID = 3;
 const float CELL = 1.0 / float(GRID);
 
 void main() {
