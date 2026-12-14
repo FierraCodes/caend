@@ -24,17 +24,14 @@ StyledWindow {
 
     readonly property HyprlandMonitor monitor: Hypr.monitorFor(screen)
     readonly property HyprlandWorkspace specialWs: Hypr.specialWorkspaceFor(monitor)
-    readonly property bool hasFullscreenOnNormalWs: monitor?.activeWorkspace?.toplevels.values.some(t => t.lastIpcObject.fullscreen > 1) ?? false
-    readonly property bool hasFullscreen: {
-        if (specialWs)
-            return specialWs.toplevels.values.some(t => t.lastIpcObject.fullscreen > 1);
-        return hasFullscreenOnNormalWs;
-    }
+    readonly property bool hasFullscreenOnNormalWs: Hypr.hasFullscreenWindowOnWs(monitor?.activeWorkspace)
+    readonly property bool hasFullscreen: Hypr.hasFullscreenWindow(monitor)
 
     property real fsTransitionProg: hasFullscreen ? 1 : 0
     readonly property real sdfBorderOffset: 2 * fsTransitionProg // SDFs joins are not exact, so offset by 2px to ensure nothing shows
     readonly property real borderThickness: contentItem.Config.border.thickness * (1 - fsTransitionProg)
-    readonly property real borderRounding: (RuntimeState.gameMode && GlobalConfig.utilities.gameMode.options["decoration:rounding"] === 0 ? 0 : contentItem.Config.border.rounding) * (1 - fsTransitionProg)
+    readonly property real roundingScale: (RuntimeState.gameMode && GlobalConfig.utilities.gameMode.options["decoration:rounding"] === 0 ? 0 : 1) * (1 - fsTransitionProg)
+    readonly property real borderRounding: contentItem.Config.border.rounding * roundingScale
     readonly property real shadowOpacity: 0.7 * (1 - fsTransitionProg)
     // With a floating bar the frame stays thin on the bar's side too
     readonly property real barFrameThickness: bar.floating ? Math.min(bar.thickness, borderThickness) : bar.thickness
@@ -337,6 +334,16 @@ StyledWindow {
             popouts: panels.popouts
 
             fullscreen: root.hasFullscreen
+        }
+    }
+
+    Loader {
+        anchors.fill: parent
+        asynchronous: true
+        active: Config.border.screenRounding * root.roundingScale > 0
+
+        sourceComponent: ScreenCorners {
+            radius: Config.border.screenRounding * root.roundingScale
         }
     }
 

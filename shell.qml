@@ -54,8 +54,10 @@ ShellRoot {
     Drawers {}
     AreaPicker {}
     LockOsd {}
-    Lock {
-        id: lock
+
+    Loader {
+        active: GlobalConfig.lock.enabled
+        sourceComponent: Lock {}
     }
     Polkit {}
     NetworkPrompt {}
@@ -70,7 +72,5 @@ ShellRoot {
     SonoraSync {}
     BudsLinkHold {}
     IdleInhibit {}
-    IdleMonitors {
-        lock: lock
-    }
+    IdleMonitors {}
 }

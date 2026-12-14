@@ -46,8 +46,7 @@ Singleton {
     readonly property bool focusedHasFullscreen: {
         if (!isHyprland)
             return false; // shortcut: niri IPC has no fullscreen flag yet, add when it does
-        const ws = Hypr.focusedSpecialWorkspace ?? Hypr.focusedMonitor?.activeWorkspace;
-        return ws?.toplevels.values.some(t => t.lastIpcObject.fullscreen > 1) ?? false;
+        return Hypr.hasFullscreenWindow(Hypr.focusedMonitor);
     }
 
     // ---- Keyboard ----
