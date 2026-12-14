@@ -40,7 +40,7 @@ Singleton {
 
     function isScreenshot(notif: Notification): bool {
         // caend's area picker tags its own; the caelestia CLI (Print) sends "Screenshot taken"/"Screenshot saved"
-        return notif.hints?.category === "caend.screenshot" || (notif.appName === "caelestia-cli" && notif.summary.startsWith("Screenshot"));
+        return notif.hints.category === "caend.screenshot" || (notif.appName === "caelestia-cli" && notif.summary.startsWith("Screenshot"));
     }
 
     function addToast(toast: Toast): void {
