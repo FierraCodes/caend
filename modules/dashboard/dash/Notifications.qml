@@ -74,7 +74,7 @@ ColumnLayout {
                 Layout.alignment: Qt.AlignHCenter
                 text: "notifications_off"
                 color: Colours.palette.m3outlineVariant
-                font.pointSize: Tokens.font.title.large.pointSize * 1.5
+                fontStyle: Tokens.font.icon.size(Tokens.font.title.large.pointSize * 1.5).build()
             }
 
             StyledText {
