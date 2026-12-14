@@ -25,7 +25,7 @@ Row {
             anchors.centerIn: parent
             text: "music_note"
             color: Colours.palette.m3onSecondaryContainer
-            font.pointSize: Tokens.font.title.large.pointSize
+            fontStyle: Tokens.font.icon.size(Tokens.font.title.large.pointSize).build()
             visible: art.status !== Image.Ready
         }
 
