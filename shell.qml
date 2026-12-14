@@ -15,8 +15,8 @@ import qs.modules.cheatsheet
 import qs.modules.drawers
 import qs.modules.lock
 import qs.modules.lockosd
-import qs.modules.polkit
 import qs.modules.networkprompt
+import qs.modules.polkit
 import qs.daemons
 
 ShellRoot {

@@ -5,8 +5,8 @@ import Quickshell
 import Quickshell.Io
 import Caelestia
 import Caelestia.Config
-import Caelestia.Services
 import Caelestia.I18n
+import Caelestia.Services
 
 Singleton {
     id: root
