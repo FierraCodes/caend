@@ -11,7 +11,7 @@ Singleton {
 
     // Filter chains and loopbacks (noise suppression, echo cancel) carry node.link-group and read
     // the mic all the time; the app recording from their virtual source is still caught
-    readonly property var micLinks: Pipewire.linkGroups.values.filter(g => g.source?.type === PwNodeType.AudioSource && g.target?.type === PwNodeType.AudioInStream && !g.target.properties["node.link-group"])
+    readonly property var micLinks: Pipewire.linkGroups.values.filter(g => [PwNodeType.AudioSource, PwNodeType.AudioDuplex].includes(g.source?.type) && g.target?.type === PwNodeType.AudioInStream && !g.target.properties["node.link-group"])
     readonly property var videoLinks: Pipewire.linkGroups.values.filter(g => g.source?.type === PwNodeType.VideoSource && g.target)
     readonly property var cameraLinks: videoLinks.filter(g => isCamera(g.source))
     readonly property var screenLinks: videoLinks.filter(g => !isCamera(g.source))
