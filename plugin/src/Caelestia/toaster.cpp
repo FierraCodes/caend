@@ -126,6 +126,7 @@ void Toaster::toast(const QString& title, const QString& message, const QString&
     });
     m_toasts.push_front(toast);
     emit toastsChanged();
+    emit toastAdded(toast);
 }
 
 } // namespace caelestia::shell

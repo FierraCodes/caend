@@ -77,7 +77,7 @@ PageBase {
             last: true
             icon: "notifications"
             text: Tr.tr("Notifications")
-            subtext: Tr.tr("Notifications, toasts, timeouts")
+            subtext: Tr.tr("Popups, one-time messages, timeouts")
             onClicked: root.nState.openSubPage(1)
         }
 

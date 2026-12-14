@@ -25,6 +25,9 @@ class NotifsConfig : public settings::ObjectNode {
     CONFIG_GLOBAL_PROPERTY(QString, position, u"auto"_s)
     // Detached from the frame as a free-standing popup instead of growing out of the screen edge
     CONFIG_GLOBAL_PROPERTY(bool, floating, false)
+    // Shell messages (charging, VPN, audio device...) and screenshots pop up once and skip the tray unless these are on
+    CONFIG_GLOBAL_PROPERTY(bool, systemInTray, false)
+    CONFIG_GLOBAL_PROPERTY(bool, screenshotsInTray, false)
 };
 
 } // namespace caelestia::shell::config

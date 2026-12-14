@@ -12,7 +12,6 @@ import qs.modules.session as Session
 import qs.modules.sidebar as Sidebar
 import qs.modules.utilities as Utilities
 import qs.modules.bar.popouts as BarPopouts
-import qs.modules.utilities.toasts as Toasts
 
 Item {
     id: root
@@ -42,7 +41,6 @@ Item {
     readonly property alias popouts: popoutsWrapper.content
     readonly property alias popoutsWrapper: popoutsWrapper
     readonly property alias utilities: utilities
-    readonly property alias toasts: toasts
     readonly property alias sidebar: sidebar
     readonly property alias aichat: aichat
     // With a left bar the AI drawer opens at the screen edge and pushes the bar right by this much
@@ -175,15 +173,6 @@ Item {
         // screen height and keeping it that size; a y binding can flip sides safely
         y: root.rightFlipped ? anchors.topMargin : parent.height - height - anchors.bottomMargin
         anchors.right: parent.right
-    }
-
-    Toasts.Toasts {
-        id: toasts
-
-        // Same anchor-swap problem as above, so the side is picked with y
-        y: root.rightFlipped ? (sidebar.visible ? 0 : utilities.y + utilities.height) + Tokens.padding.medium : (sidebar.visible ? parent.height : utilities.y) - height - Tokens.padding.medium
-        anchors.right: sidebar.left
-        anchors.margins: Tokens.padding.medium
     }
 
     Sidebar.Wrapper {

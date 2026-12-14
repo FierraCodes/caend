@@ -96,19 +96,19 @@ MouseArea {
             switch (root.loader.action) {
             case "copy":
                 Quickshell.execDetached(["sh", "-c", "wl-copy --type image/png < " + path]);
-                Quickshell.execDetached(["notify-send", "-a", "caelestia-cli", "-i", path, Tr.tr("Screenshot taken"), Tr.tr("Screenshot copied to clipboard")]);
+                Quickshell.execDetached(["notify-send", "-a", "caelestia-cli", "-c", "caend.screenshot", "-i", path, Tr.tr("Screenshot taken"), Tr.tr("Screenshot copied to clipboard")]);
                 break;
             case "ocr":
                 sh(`langs=$(tesseract --list-langs 2>/dev/null | tail -n +2 | paste -sd+)
 text=$(tesseract "$1" stdout \${langs:+-l "$langs"} 2>/dev/null)
-if [ -n "$text" ]; then printf '%s' "$text" | wl-copy && notify-send -a caelestia -i "$1" "$2" "$text"
-else notify-send -a caelestia "$3" "$4"; fi
+if [ -n "$text" ]; then printf '%s' "$text" | wl-copy && notify-send -a caelestia -c caend.screenshot -i "$1" "$2" "$text"
+else notify-send -a caelestia -c caend.screenshot "$3" "$4"; fi
 rm -f "$1"`, Tr.tr("Text copied"), Tr.tr("No text found"), Tr.tr("Needs tesseract and its language data"));
                 break;
             case "qr":
                 sh(`text=$(ZXingReader -single -bytes "$1" 2>/dev/null || zbarimg -q --raw "$1" 2>/dev/null)
-if [ -n "$text" ]; then printf '%s' "$text" | wl-copy && notify-send -a caelestia "$2" "$text"
-else notify-send -a caelestia "$3" "$4"; fi
+if [ -n "$text" ]; then printf '%s' "$text" | wl-copy && notify-send -a caelestia -c caend.screenshot "$2" "$text"
+else notify-send -a caelestia -c caend.screenshot "$3" "$4"; fi
 rm -f "$1"`, Tr.tr("QR code copied"), Tr.tr("No QR code found"), Tr.tr("Needs zxing-cpp or zbar"));
                 break;
             case "search":

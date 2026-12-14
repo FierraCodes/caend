@@ -20,22 +20,6 @@ PageBase {
         }
     ]
 
-    // Toast fullscreen visibility, mapped to GlobalConfig.utilities.toasts.fullscreen
-    readonly property list<MenuItem> toastFullscreenItems: [
-        MenuItem {
-            text: Tr.trCtx("Off", "show toasts over fullscreen apps")
-            icon: "notifications_off"
-        },
-        MenuItem {
-            text: Tr.trCtx("Important", "show toasts over fullscreen apps: important ones only")
-            icon: "priority_high"
-        },
-        MenuItem {
-            text: Tr.trCtx("On", "show toasts over fullscreen apps")
-            icon: "notifications"
-        }
-    ]
-    readonly property list<string> toastFullscreenValues: ["off", "important", "all"]
     readonly property list<MenuItem> notifPositionItems: [
         MenuItem {
             text: Tr.trCtx("Auto", "notification position: top right, or bottom right with a bottom bar")
@@ -161,34 +145,30 @@ PageBase {
             onMoved: v => GlobalConfig.notifs.groupPreviewNum = Math.round(v)
         }
 
-        // Toasts
+        // One-time notifications
         SectionHeader {
-            text: Tr.tr("Toasts")
+            text: Tr.tr("One-time notifications")
         }
 
-        SelectRow {
+        ToggleRow {
             first: true
-            label: Tr.tr("Show in fullscreen")
-            subtext: Tr.tr("Whether toasts appear over fullscreen apps")
-            menuItems: root.toastFullscreenItems
-            active: root.toastFullscreenItems[Math.max(0, root.toastFullscreenValues.indexOf(GlobalConfig.utilities.toasts.fullscreen))]
-            onSelected: item => GlobalConfig.utilities.toasts.fullscreen = root.toastFullscreenValues[root.toastFullscreenItems.indexOf(item)]
+            text: Tr.tr("Keep shell messages")
+            subtext: Tr.tr("Keep messages like charging, VPN and audio device changes in the tray instead of showing them once")
+            checked: GlobalConfig.notifs.systemInTray
+            onToggled: GlobalConfig.notifs.systemInTray = checked
         }
 
-        StepperRow {
+        ToggleRow {
             last: true
-            label: Tr.tr("Visible toasts")
-            subtext: Tr.tr("Maximum number of toasts shown at once")
-            value: GlobalConfig.utilities.maxToasts
-            from: 1
-            to: 10
-            stepSize: 1
-            onMoved: v => GlobalConfig.utilities.maxToasts = Math.round(v)
+            text: Tr.tr("Keep screenshots")
+            subtext: Tr.tr("Keep screenshot, text and QR copy notifications in the tray instead of showing them once")
+            checked: GlobalConfig.notifs.screenshotsInTray
+            onToggled: GlobalConfig.notifs.screenshotsInTray = checked
         }
 
-        // Toast events
+        // Shell messages
         SectionHeader {
-            text: Tr.tr("Toast events")
+            text: Tr.tr("Shell messages")
         }
 
         ToggleRow {

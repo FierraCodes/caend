@@ -331,7 +331,7 @@ For example, to automatically hide the bar on the monitor named `DP-1`:
 > - `launcher`: `actionPrefix`, `actions`, `enableDangerousActions`, `favouriteApps`, `hiddenApps`, `specialPrefix`, `useFuzzy.*`, `vimKeybinds`
 > - `lock`: `enabled`, `enableFaceAuth`, `enableFprint`, `faceAuthProvider`, `maxFaceAuthTries`, `maxFprintTries`, `triggerFaceAuthOnWake`
 > - `nexus`: `networkRescanInterval`
-> - `notifs`: `actionOnClick`, `defaultExpireTimeout`, `expire`, `fullscreen`, `fullscreenExpireTimeout`
+> - `notifs`: `actionOnClick`, `defaultExpireTimeout`, `expire`, `fullscreen`, `fullscreenExpireTimeout`, `screenshotsInTray`, `systemInTray`
 > - `paths`: `lyricsDir`, `wallpaperDir`
 > - `services`: `audioIncrement`, `brightnessIncrement`, `clockFormat`, `dataUnits`, `defaultPlayer`, `gpuType`, `lyricsBackend`, `maxVolume`, `playerAliases`, `sensorUnits`, `smartScheme`, `visualiserBars`, `weatherLocation`, `weatherUnits`
 > - `utilities`: `gameMode.*`, `toasts.*`, `vpn.*`
@@ -929,7 +929,9 @@ For example, to automatically hide the bar on the monitor named `DP-1`:
         "expandThreshold": 20,
         "actionOnClick": false,
         "groupPreviewNum": 3,
-        "openExpanded": false
+        "openExpanded": false,
+        "systemInTray": false,
+        "screenshotsInTray": false
     },
     "osd": {
         "enabled": true,
@@ -982,9 +984,7 @@ For example, to automatically hide the bar on the monitor named `DP-1`:
     "utilities": {
         "enabled": true,
         "showOnHover": true,
-        "maxToasts": 4,
         "toasts": {
-            "fullscreen": "off",
             "configLoaded": true,
             "chargingChanged": true,
             "gameModeChanged": true,
