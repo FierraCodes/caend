@@ -97,6 +97,9 @@ Dependencies:
 - [`wf-recorder`](https://github.com/ammen99/wf-recorder) (screen recording)
 - [`dolphin`](https://apps.kde.org/dolphin) (default file manager)
 - `archlinux-xdg-menu` (lets Dolphin find apps for "Open with" outside Plasma)
+- [`walker`](https://github.com/abenz1267/walker) + [`elephant`](https://github.com/abenz1267/elephant) with
+  `elephant-desktopapplications elephant-calc elephant-clipboard elephant-symbols elephant-websearch elephant-runner elephant-providerlist`
+  (the spotlight; see [How do I use Walker as the spotlight?](#how-do-i-use-walker-as-the-spotlight))
 - [`fish`](https://github.com/fish-shell/fish-shell)
 - [`bash`](https://www.gnu.org/software/bash)
 
@@ -251,9 +254,9 @@ caelestia shell mpris getActive trackTitle
 
 You can view the list of available IPC commands by running `caelestia shell -s`.
 
-The clipboard history and emoji picker live in the launcher. Open the launcher straight in one of its modes with
-`caelestia shell launcher toggle <mode>` (`clipboard`, `emoji`, `symbol`, `keybind`, `web`, `shell`, `math`, `apps` or `actions`),
-which is handy for Niri binds. In clipboard mode, Shift+Delete removes the selected entry.
+The spotlight is [Walker](#how-do-i-use-walker-as-the-spotlight). Open it straight in one of its modes with
+`caelestia shell launcher toggle <mode>` (`clipboard`, `emoji`, `symbol`, `web`, `shell`, `math` or `apps`),
+which is handy for Niri binds.
 
 ### PFP/Wallpapers
 
@@ -263,7 +266,7 @@ or by manually copying or symlinking your image to the path.
 The wallpapers for the wallpaper switcher are read from `~/Pictures/Wallpapers`
 by default. To change it, modify `paths.wallpaperDir` in `~/.config/caelestia/shell.json`.
 
-To set the wallpaper, you can type `>wallpaper` in the launcher to open the wallpaper switcher.
+To set the wallpaper, open Nexus (SUPER+I) > Wallpaper & Style.
 Alternatively, you can also use `caelestia wallpaper -f <path_to_wallpaper>` to set the wallpaper directly.
 Use `caelestia wallpaper -h` for more info about this command.
 
@@ -1138,8 +1141,8 @@ If there is no corresponding option, make a [feature request](https://github.com
 
 ### How do I make my colour scheme change to match my wallpaper?
 
-Set a wallpaper via `>wallpaper` in the launcher or `caelestia wallpaper`, and set the scheme to the dynamic scheme via
-`>scheme` in the launcher or `caelestia scheme set`, e.g.:
+Set a wallpaper in Nexus > Wallpaper & Style or with `caelestia wallpaper`, and set the scheme to the dynamic scheme
+there or with `caelestia scheme set`, e.g.:
 
 ```sh
 caelestia wallpaper -f <path_to_wallpaper>
@@ -1165,11 +1168,30 @@ change regenerates `~/.local/state/caelestia/theme/caend-zen.css`, and links tha
 `userChrome.css` (native `~/.zen`, `~/.config/zen` and Flatpak). Restart Zen to pick up a new scheme. To undo it,
 delete the `@import "caend-zen.css";` line from the profile's `chrome/userChrome.css`.
 
-### My wallpapers aren't showing up in the launcher!
+### How do I use Walker as the spotlight?
 
-The launcher pulls wallpapers from `~/Pictures/Wallpapers` by default. You can change this in the config. Additionally,
-the launcher only shows an odd number of wallpapers at one time. If you only have 2 wallpapers, consider getting more
-(or just putting one).
+Install Walker and Elephant with the providers listed under dependencies (e.g.
+`paru -S walker-bin elephant-bin elephant-desktopapplications-bin elephant-calc-bin elephant-clipboard-bin elephant-symbols-bin elephant-websearch-bin elephant-runner-bin elephant-providerlist-bin`),
+then run once:
+
+```sh
+~/.config/quickshell/caelestia/walker/setup.sh
+```
+
+(For the AUR or Nix package it is `/etc/xdg/quickshell/caelestia/walker/setup.sh`, or under the package's own
+`etc/xdg` prefix.)
+
+It adds a `caend` Walker theme generated from [`walker/caend-walker.css`](walker/caend-walker.css) as a caelestia CLI
+template, so it follows every scheme or wallpaper change, and links [`walker/config.toml`](walker/config.toml) as your
+Walker config if you have none. caend's Hyprland config starts `elephant` and the Walker service at login.
+
+SUPER (or the OS icon in the bar) opens Walker, SUPER+V its clipboard history and SUPER+. its symbol/emoji picker;
+`caelestia shell launcher toggle <mode>` opens it too, for Niri binds. caend has no launcher of its own any more:
+wallpapers and schemes are picked in Nexus (SUPER+I) > Wallpaper & Style.
+
+### My wallpapers aren't showing up in Nexus!
+
+Wallpapers are read from `~/Pictures/Wallpapers` by default. You can change this with `paths.wallpaperDir` in the config.
 
 ## Credits
 

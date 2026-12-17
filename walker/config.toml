@@ -1,0 +1,5 @@
+# caend defaults for Walker. Anything left out uses Walker's built-in default:
+# https://github.com/abenz1267/walker/blob/master/resources/config.toml
+theme = "caend"                     # colours follow the caelestia scheme (walker/setup.sh)
+close_when_open = true              # pressing the bind again closes it
+ext_background_effect_blur = false  # Hyprland blurs the "walker" layer itself (hypr/hyprland/rules.lua)

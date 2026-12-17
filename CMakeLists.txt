@@ -74,6 +74,8 @@ if("shell" IN_LIST ENABLE_MODULES)
     endforeach()
 
     install(PROGRAMS assets/wrap_term_launch.sh DESTINATION "${INSTALL_QSCONFDIR}/assets")
+    # Walker spotlight theme, config and setup.sh (run from the install dir; README: Walker spotlight)
+    install(DIRECTORY walker DESTINATION "${INSTALL_QSCONFDIR}" USE_SOURCE_PERMISSIONS)
     # sudo's password dialog: the SUDO_ASKPASS helper, and the sudo that the session puts first on PATH (docs/sudo.md)
     install(PROGRAMS assets/caend-askpass DESTINATION "${CMAKE_INSTALL_BINDIR}")
     # sudo caend-face install: Howdy for polkit and sudo, scanning only on an empty password

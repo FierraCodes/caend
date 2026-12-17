@@ -28,6 +28,10 @@ hl.on("hyprland.start", function()
     -- Forward bluetooth media commands to MPRIS
     hl.exec_cmd("mpris-proxy")
 
+    -- Spotlight: Walker needs its Elephant backend; the service makes it open instantly
+    hl.exec_cmd("command -v elephant >/dev/null && elephant")
+    hl.exec_cmd("command -v walker >/dev/null && walker --gapplication-service")
+
     -- Start shell
     hl.exec_cmd("env " .. vars.shellEnv .. " caelestia shell -d")
 

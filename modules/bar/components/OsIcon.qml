@@ -14,10 +14,7 @@ Item {
     MouseArea {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
-        onClicked: {
-            const screenState = ShellState.forActive();
-            screenState.launcher = !screenState.launcher;
-        }
+        onClicked: Walker.open("")
     }
 
     Loader {

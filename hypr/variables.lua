@@ -141,7 +141,7 @@ return {
     kbVolumeMute               = "SUPER + SHIFT + M",
 
     -- Misc
-    kbLauncher                 = "SUPER + SUPER_L",
+    kbLauncher                 = "SUPER + SUPER_L", -- Walker (walker/setup.sh)
     kbSession                  = "CTRL + ALT + Delete",
     kbCheatsheet               = "SUPER + Slash",
     kbShowSidebar              = "SUPER + N",

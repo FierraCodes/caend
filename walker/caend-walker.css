@@ -1,0 +1,188 @@
+/* caelestia CLI user template: filled into ~/.local/state/caelestia/theme/caend-walker.css on every scheme change.
+   Installed by walker/setup.sh as the "caend" Walker theme; Walker re-reads it each time it opens. */
+@define-color surface #{{ surfaceContainer.hex }};
+@define-color raised #{{ surfaceContainerHigh.hex }};
+@define-color highest #{{ surfaceContainerHighest.hex }};
+@define-color selected #{{ secondaryContainer.hex }};
+@define-color on_selected #{{ onSecondaryContainer.hex }};
+@define-color fg #{{ onSurface.hex }};
+@define-color fg_variant #{{ onSurfaceVariant.hex }};
+@define-color primary #{{ primary.hex }};
+@define-color outline #{{ outlineVariant.hex }};
+@define-color error_bg #{{ errorContainer.hex }};
+@define-color error_fg #{{ onErrorContainer.hex }};
+
+* {
+  all: unset;
+}
+
+.normal-icons {
+  -gtk-icon-size: 16px;
+}
+
+.large-icons {
+  -gtk-icon-size: 32px;
+}
+
+scrollbar {
+  opacity: 0;
+}
+
+popover {
+  background: @raised;
+  border-radius: 17px;
+  padding: 10px;
+  color: @fg;
+}
+
+.box-wrapper {
+  background: alpha(@surface, 0.95);
+  padding: 14px;
+  border-radius: 25px;
+  box-shadow: 0 8px 24px alpha(black, 0.35);
+}
+
+.preview-box,
+.elephant-hint,
+.placeholder {
+  color: @fg_variant;
+}
+
+.search-container {
+  border-radius: 1000px;
+}
+
+.input {
+  background: @raised;
+  color: @fg;
+  caret-color: @primary;
+  padding: 12px 18px;
+  border-radius: 1000px;
+}
+
+.input placeholder {
+  color: @fg_variant;
+  opacity: 0.7;
+}
+
+.input selection {
+  background: alpha(@primary, 0.3);
+}
+
+.list {
+  color: @fg;
+}
+
+.item-box {
+  border-radius: 17px;
+  padding: 8px 12px;
+}
+
+child:hover .item-box,
+row:hover .item-box {
+  background: alpha(@fg, 0.06);
+}
+
+child:selected .item-box,
+row:selected .item-box {
+  background: @selected;
+  color: @on_selected;
+}
+
+.item-quick-activation {
+  background: @highest;
+  border-radius: 8px;
+  padding: 6px 10px;
+  color: @fg_variant;
+}
+
+.item-subtext {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.providerlist .item-subtext {
+  font-size: unset;
+}
+
+.item-image-text {
+  font-size: 28px;
+}
+
+.preview {
+  background: @raised;
+  border-radius: 17px;
+  color: @fg;
+}
+
+.preview .large-icons {
+  -gtk-icon-size: 64px;
+}
+
+.calc .item-text {
+  font-size: 24px;
+}
+
+.symbols .item-image {
+  font-size: 24px;
+}
+
+.todo.done .item-text-box {
+  opacity: 0.35;
+}
+
+.todo.urgent {
+  font-size: 24px;
+}
+
+.todo.active {
+  font-weight: bold;
+}
+
+.bluetooth.disconnected {
+  opacity: 0.5;
+}
+
+.keybinds {
+  padding-top: 10px;
+  border-top: 1px solid @outline;
+  font-size: 12px;
+  color: @fg_variant;
+}
+
+.keybind-button {
+  opacity: 0.7;
+}
+
+.keybind-button:hover {
+  opacity: 1;
+}
+
+.keybind-bind {
+  text-transform: lowercase;
+  opacity: 0.6;
+}
+
+.keybind-label {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: @highest;
+}
+
+.error {
+  padding: 10px;
+  border-radius: 12px;
+  background: @error_bg;
+  color: @error_fg;
+}
+
+:not(.calc).current {
+  font-style: italic;
+  color: @primary;
+}
+
+.preview-content.archlinuxpkgs,
+.preview-content.dnfpackages,
+.preview-content.aptpackages {
+  font-family: monospace;
+}

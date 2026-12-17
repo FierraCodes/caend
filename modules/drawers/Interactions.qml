@@ -329,17 +329,6 @@ CustomMouseArea {
                 screenState.aichat = false;
         }
 
-        // Show launcher on hover, or show/hide on drag if hover is disabled
-        if (Config.launcher.showOnHover) {
-            if (!screenState.launcher && inBottomPanel(panels.launcher, x, y))
-                screenState.launcher = true;
-        } else if (pressed && inBottomPanel(panels.launcher, dragStart.x, dragStart.y) && withinPanelWidth(panels.launcher, x, y)) {
-            if (dragY < -Config.launcher.dragThreshold)
-                screenState.launcher = true;
-            else if (dragY > Config.launcher.dragThreshold)
-                screenState.launcher = false;
-        }
-
         // Show dashboard on hover
         const showDashboard = Config.dashboard.showOnHover && inDashboard(x, y);
 
@@ -402,28 +391,6 @@ CustomMouseArea {
 
     // Monitor individual visibility changes
     Connections {
-        function onLauncherChanged() {
-            // If launcher is hidden, clear shortcut flags for dashboard and OSD
-            if (!root.screenState.launcher) {
-                root.dashboardShortcutActive = false;
-                root.osdShortcutActive = false;
-                root.utilitiesShortcutActive = false;
-                root.sidebarShortcutActive = false;
-
-                // Also hide dashboard and OSD if they're not being hovered
-                const inDashboardArea = root.inDashboard(root.mouseX, root.mouseY);
-                const inOsdArea = root.inRightPanel(root.panels.osdWrapper, root.mouseX, root.mouseY);
-
-                if (!inDashboardArea) {
-                    root.screenState.dashboard = false;
-                }
-                if (!inOsdArea) {
-                    root.screenState.osd = false;
-                    root.panels.osd.hovered = false;
-                }
-            }
-        }
-
         function onDashboardChanged() {
             if (root.screenState.dashboard) {
                 // Dashboard became visible, immediately check if this should be shortcut mode

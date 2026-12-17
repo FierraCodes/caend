@@ -21,9 +21,9 @@ Singleton {
 
     readonly property var binds: Compositor.isHyprland ? fromHypr(Hypr.extras.binds) : Compositor.isNiri ? fromNiri(niriConfig.text()) : []
 
-    // Cheatsheet state lives here so the launcher shortcut can see it (see daemons/Shortcuts.qml)
+    // Cheatsheet state lives here so the SUPER (Walker) shortcut can see it (see daemons/Shortcuts.qml)
     property bool open
-    // Hyprland eats a lone SUPER press for the launcher bind, so the launcher shortcut reports it instead
+    // Hyprland eats a lone SUPER press for the Walker bind, so that shortcut reports it instead
     property bool superHeld
 
     // First match wins, so put specific words before general ones

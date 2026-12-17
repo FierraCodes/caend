@@ -14,33 +14,26 @@ Scope {
     property bool launcherInterrupted
     readonly property bool hasFullscreen: Compositor.focusedHasFullscreen
 
-    // Opens the launcher in a spotlight mode (e.g. "clipboard", "emoji"); pressing it again closes it
+    // Spotlight modes, as Walker's Elephant provider names
+    readonly property var walkerProviders: ({
+            clipboard: "clipboard",
+            emoji: "symbols",
+            symbol: "symbols",
+            apps: "desktopapplications",
+            math: "calc",
+            web: "websearch",
+            shell: "runner"
+        })
+
+    // Opens Walker in a spotlight mode (e.g. "clipboard", "emoji"); pressing it again closes it
     function toggleLauncherMode(mode: string): void {
         if (hasFullscreen)
             return;
-        const conf = GlobalConfig.launcher;
-        const prefixes = {
-            clipboard: conf.clipboardPrefix,
-            emoji: conf.emojiPrefix,
-            symbol: conf.symbolPrefix,
-            keybind: conf.keybindPrefix,
-            web: conf.webPrefix,
-            shell: conf.shellPrefix,
-            math: conf.mathPrefix,
-            apps: conf.appPrefix,
-            actions: conf.actionPrefix
-        };
-        if (!(mode in prefixes)) {
+        if (!(mode in walkerProviders)) {
             console.warn(lc, `Launcher mode "${mode}" does not exist`);
             return;
         }
-        const screenState = ShellState.forActive();
-        if (screenState.launcher && screenState.launcherQuery === prefixes[mode]) {
-            screenState.launcher = false;
-            return;
-        }
-        screenState.launcherQuery = prefixes[mode];
-        screenState.launcher = true;
+        Walker.open(walkerProviders[mode]);
     }
 
     // qmllint disable unresolved-type
@@ -63,16 +56,12 @@ Scope {
     CustomShortcut {
         // qmllint enable unresolved-type
         name: "showall"
-        description: "Toggle dashboard, utilities and osd (and the launcher when it is docked)"
+        description: "Toggle dashboard, utilities and osd"
         onPressed: {
             if (root.hasFullscreen)
                 return;
             const v = ShellState.forActive();
-            // A floating launcher would sit over the dashboard, so it is left out (and closed first, as
-            // closing it hides hover-opened panels)
-            const floating = GlobalConfig.launcher.floating;
-            const show = !((v.launcher && !floating) || v.dashboard || v.osd || v.utilities);
-            v.launcher = show && !floating;
+            const show = !(v.dashboard || v.osd || v.utilities);
             v.dashboard = v.osd = v.utilities = show;
         }
     }
@@ -107,7 +96,7 @@ Scope {
     CustomShortcut {
         // qmllint enable unresolved-type
         name: "launcher"
-        description: "Toggle launcher"
+        description: "Toggle Walker"
         onPressed: {
             root.launcherInterrupted = false;
             if (Keybinds.open)
@@ -118,10 +107,8 @@ Scope {
                 Keybinds.superHeld = false; // SUPER is a cheatsheet layer key while it is open
                 return;
             }
-            if (!root.launcherInterrupted && !root.hasFullscreen) {
-                const screenState = ShellState.forActive();
-                screenState.launcher = !screenState.launcher;
-            }
+            if (!root.launcherInterrupted && !root.hasFullscreen)
+                Walker.open("");
             root.launcherInterrupted = false;
         }
     }
@@ -138,7 +125,7 @@ Scope {
     CustomShortcut {
         // qmllint enable unresolved-type
         name: "clipboard"
-        description: "Toggle clipboard history in the launcher"
+        description: "Toggle clipboard history in Walker"
         onPressed: root.toggleLauncherMode("clipboard")
     }
 
@@ -146,7 +133,7 @@ Scope {
     CustomShortcut {
         // qmllint enable unresolved-type
         name: "emoji"
-        description: "Toggle emoji picker in the launcher"
+        description: "Toggle emoji picker in Walker"
         onPressed: root.toggleLauncherMode("emoji")
     }
 
@@ -202,7 +189,7 @@ Scope {
     IpcHandler {
         function toggle(drawer: string): void {
             if (list().split("\n").includes(drawer)) {
-                if (root.hasFullscreen && ["launcher", "session", "dashboard"].includes(drawer))
+                if (root.hasFullscreen && ["session", "dashboard"].includes(drawer))
                     return;
                 const screenState = ShellState.forActive();
                 screenState[drawer] = !screenState[drawer];
