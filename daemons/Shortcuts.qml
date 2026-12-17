@@ -27,8 +27,11 @@ Scope {
             shell: "runner"
         })
 
-    // Walker closes itself when opened again (close_when_open)
+    // Walker closes itself when opened again (close_when_open); the shell launcher must not stay open beside it
     function openWalker(provider: string): void {
+        const screenState = ShellState.forActive();
+        if (screenState)
+            screenState.launcher = false;
         Quickshell.execDetached(provider ? ["walker", "-m", provider] : ["walker"]);
     }
 
