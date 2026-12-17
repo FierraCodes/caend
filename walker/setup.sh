@@ -23,7 +23,14 @@ else
     ln -s "$here/config.toml" "$config/walker/config.toml"
 fi
 
-# 4. Generate the colours once from the current scheme (any `scheme set` re-applies all templates).
+# 4. caend's app-search defaults (hides helper and debug entries), unless the user has their own.
+mkdir -p "$config/elephant"
+if [[ ! -e "$config/elephant/desktopapplications.toml" && ! -L "$config/elephant/desktopapplications.toml" ]]; then
+    ln -s "$here/elephant/desktopapplications.toml" "$config/elephant/desktopapplications.toml"
+    pkill -x elephant && { elephant >/dev/null 2>&1 & disown; } || true
+fi
+
+# 5. Generate the colours once from the current scheme (any `scheme set` re-applies all templates).
 if command -v caelestia >/dev/null; then
     caelestia scheme set -m "$(caelestia scheme get -m)" || echo "warning: 'caelestia scheme set' failed; change scheme once to generate colours" >&2
 else
