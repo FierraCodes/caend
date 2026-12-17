@@ -7,6 +7,8 @@ import Quickshell.Io
 Singleton {
     id: root
 
+    property bool reachedService
+
     // Walker closes itself when opened again (close_when_open), so this toggles
     function open(provider: string): void {
         if (provider) {
@@ -14,7 +16,8 @@ Singleton {
             return;
         }
         // Fast path: poking the service's socket opens Walker without starting a client process.
-        // No service (or a stale socket) errors, and onError falls back to the client.
+        // No service (or a stale socket) errors before connecting, and onError falls back to the client.
+        reachedService = false;
         socket.connected = false;
         socket.connected = true;
     }
@@ -28,6 +31,14 @@ Singleton {
         id: socket
 
         path: `${Quickshell.env("XDG_RUNTIME_DIR")}/walker/walker.sock`
-        onError: root.run("")
+        onConnectionStateChanged: {
+            if (connected)
+                root.reachedService = true;
+        }
+        // Walker drops the stream once it has opened, which also reports an error: only a failed connect falls back
+        onError: {
+            if (!root.reachedService)
+                root.run("");
+        }
     }
 }
