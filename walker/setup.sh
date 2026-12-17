@@ -16,7 +16,7 @@ mkdir -p "$config/walker/themes/caend"
 ln -sfn "$state/caend-walker.css" "$config/walker/themes/caend/style.css"
 
 # 3. caend's Walker config, unless the user already has one.
-if [[ -e "$config/walker/config.toml" ]]; then
+if [[ -e "$config/walker/config.toml" || -L "$config/walker/config.toml" ]]; then
     grep -q '^theme *= *"caend"' "$config/walker/config.toml" ||
         echo "note: $config/walker/config.toml exists; add 'theme = \"caend\"' to it for caend colours" >&2
 else
