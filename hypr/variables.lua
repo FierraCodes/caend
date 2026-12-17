@@ -141,8 +141,7 @@ return {
     kbVolumeMute               = "SUPER + SHIFT + M",
 
     -- Misc
-    kbLauncher                 = "SUPER + SUPER_L", -- Walker when installed (walker/setup.sh), else the shell launcher
-    kbShellLauncher            = "SUPER + Space",   -- shell launcher: wallpapers, schemes, actions
+    kbLauncher                 = "SUPER + SUPER_L", -- Walker (walker/setup.sh)
     kbSession                  = "CTRL + ALT + Delete",
     kbCheatsheet               = "SUPER + Slash",
     kbShowSidebar              = "SUPER + N",

@@ -135,8 +135,9 @@ QtObject {
                 Component {
                     TaskbarPanel {}
                 }
+                // Was the launcher panel (Walker is the spotlight now); kept so the sub-page indices stay put
                 Component {
-                    LauncherPanel {}
+                    Item {}
                 }
                 Component {
                     SidebarPanel {}

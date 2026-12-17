@@ -6,9 +6,13 @@ Add this to `~/.config/niri/config.kdl`:
 
 ```kdl
 spawn-at-startup "qs" "-c" "caelestia"
+spawn-at-startup "elephant"
+spawn-at-startup "walker" "--gapplication-service"
 
 binds {
-    Mod+Space    { spawn "qs" "-c" "caelestia" "ipc" "call" "drawers" "toggle" "launcher"; }
+    Mod+Space    { spawn "walker"; }
+    Mod+V        { spawn "walker" "-m" "clipboard"; }
+    Mod+Period   { spawn "walker" "-m" "symbols"; }
     Mod+D        { spawn "qs" "-c" "caelestia" "ipc" "call" "drawers" "toggle" "dashboard"; }
     Mod+N        { spawn "qs" "-c" "caelestia" "ipc" "call" "drawers" "toggle" "sidebar"; }
     Mod+A        { spawn "qs" "-c" "caelestia" "ipc" "call" "drawers" "toggle" "aichat"; }

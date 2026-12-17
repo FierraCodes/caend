@@ -30,13 +30,6 @@ PageBase {
         }
 
         NavRow {
-            icon: "apps"
-            text: Tr.tr("Launcher")
-            subtext: Config.launcher.enabled ? Tr.trCtx("Enabled", "panel status") : Tr.trCtx("Disabled", "panel status")
-            onClicked: root.nState.openSubPage(3)
-        }
-
-        NavRow {
             icon: "dock_to_right"
             text: Tr.tr("Sidebar")
             subtext: Config.sidebar.enabled ? Tr.trCtx("Enabled", "panel status") : Tr.trCtx("Disabled", "panel status")

@@ -38,12 +38,6 @@ Region {
     }
 
     R {
-        panel: root.panels.launcher
-        y: root.panels.launcher.floating ? panel.y + root.panels.y : root.bottomEdge - height
-        height: root.panels.launcher.floating ? panel.height : panel.height * (1 - root.panels.launcher.offsetScale) + root.borderThickness
-    }
-
-    R {
         id: sessionRegion
 
         panel: root.panels.sessionWrapper
