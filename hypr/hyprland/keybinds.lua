@@ -66,6 +66,7 @@ create_bind(
     end,
     "Launcher"
 )
+create_bind(vars.kbShellLauncher, hl.dsp.global("caelestia:shellLauncher"), nil, "Shell launcher (wallpapers, schemes)")
 
 -- Misc
 create_bind(vars.kbSession, hl.dsp.global("caelestia:session"), nil, "Session menu")
@@ -225,7 +226,7 @@ create_bind(
 create_bind(vars.kbSleep, hl.dsp.global("caelestia:sleep"), locked, "Sleep")
 
 -- Clipboard and emoji picker
--- Both open in the launcher; Shift+Del on a clipboard entry removes it
+-- Both open in Walker when installed, else in the shell launcher (Shift+Del on a clipboard entry removes it)
 create_bind(vars.kbClipboard, hl.dsp.global("caelestia:clipboard"), nil, "Clipboard history")
 create_bind(vars.kbClipboardDel, hl.dsp.global("caelestia:clipboard"), nil, "Clipboard history")
 create_bind(vars.kbEmoji, hl.dsp.global("caelestia:emoji"), nil, "Emoji picker")

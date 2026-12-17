@@ -97,6 +97,9 @@ Dependencies:
 - [`wf-recorder`](https://github.com/ammen99/wf-recorder) (screen recording)
 - [`dolphin`](https://apps.kde.org/dolphin) (default file manager)
 - `archlinux-xdg-menu` (lets Dolphin find apps for "Open with" outside Plasma)
+- [`walker`](https://github.com/abenz1267/walker) + [`elephant`](https://github.com/abenz1267/elephant) with
+  `elephant-desktopapplications elephant-calc elephant-clipboard elephant-symbols elephant-websearch elephant-runner elephant-providerlist`
+  (optional, the spotlight; see [How do I use Walker as the spotlight?](#how-do-i-use-walker-as-the-spotlight))
 - [`fish`](https://github.com/fish-shell/fish-shell)
 - [`bash`](https://www.gnu.org/software/bash)
 
@@ -1164,6 +1167,25 @@ It registers [`zen/caend-zen.css`](zen/caend-zen.css) as a caelestia CLI templat
 change regenerates `~/.local/state/caelestia/theme/caend-zen.css`, and links that file into each Zen profile's
 `userChrome.css` (native `~/.zen`, `~/.config/zen` and Flatpak). Restart Zen to pick up a new scheme. To undo it,
 delete the `@import "caend-zen.css";` line from the profile's `chrome/userChrome.css`.
+
+### How do I use Walker as the spotlight?
+
+Install Walker and Elephant with the providers listed under dependencies (e.g.
+`paru -S walker-bin elephant-bin elephant-desktopapplications-bin elephant-calc-bin elephant-clipboard-bin elephant-symbols-bin elephant-websearch-bin elephant-runner-bin elephant-providerlist-bin`),
+then run once:
+
+```sh
+~/.config/quickshell/caelestia/walker/setup.sh
+```
+
+It adds a `caend` Walker theme generated from [`walker/caend-walker.css`](walker/caend-walker.css) as a caelestia CLI
+template, so it follows every scheme or wallpaper change, and links [`walker/config.toml`](walker/config.toml) as your
+Walker config if you have none. caend's Hyprland config starts `elephant` and the Walker service at login.
+
+Once `walker` is installed (restart the shell after installing it), SUPER opens Walker, SUPER+V its clipboard history
+and SUPER+. its symbol/emoji picker; `caelestia shell launcher toggle <mode>` goes to Walker too, for Niri binds.
+Without Walker these open the shell launcher as before. The shell launcher's wallpaper, scheme and action modes stay on
+SUPER+Space.
 
 ### My wallpapers aren't showing up in the launcher!
 

@@ -212,7 +212,7 @@ hl.layer_rule({ match = { namespace = "hyprpicker" }, animation = "fade" })     
 hl.layer_rule({ match = { namespace = "logout_dialog" }, animation = "fade" })              -- wlogout
 hl.layer_rule({ match = { namespace = "selection" }, animation = "fade" })                  -- slurp
 hl.layer_rule({ match = { namespace = "wayfreeze" }, animation = "fade" })                  -- wayfreeze
-hl.layer_rule({ match = { namespace = "launcher" }, animation = "popin 80%", blur = true }) -- Fuzzel
+hl.layer_rule({ match = { namespace = "walker" }, animation = "fade", blur = true, ignore_alpha = 0.5 }) -- Walker spotlight
 
 -- Shell
 hl.layer_rule({ match = { namespace = "caelestia-(border-exclusion|area-picker)" }, no_anim = true })

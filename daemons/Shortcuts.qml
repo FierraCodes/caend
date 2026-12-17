@@ -12,7 +12,30 @@ Scope {
     id: root
 
     property bool launcherInterrupted
+    // Walker is the spotlight when installed; otherwise the shell's own launcher (checked once at startup)
+    property bool hasWalker
     readonly property bool hasFullscreen: Compositor.focusedHasFullscreen
+
+    // Launcher modes Walker serves, as its Elephant provider names; the rest stay in the shell launcher
+    readonly property var walkerProviders: ({
+            clipboard: "clipboard",
+            emoji: "symbols",
+            symbol: "symbols",
+            apps: "desktopapplications",
+            math: "calc",
+            web: "websearch",
+            shell: "runner"
+        })
+
+    // Walker closes itself when opened again (close_when_open)
+    function openWalker(provider: string): void {
+        Quickshell.execDetached(provider ? ["walker", "-m", provider] : ["walker"]);
+    }
+
+    function toggleShellLauncher(): void {
+        const screenState = ShellState.forActive();
+        screenState.launcher = !screenState.launcher;
+    }
 
     // Opens the launcher in a spotlight mode (e.g. "clipboard", "emoji"); pressing it again closes it
     function toggleLauncherMode(mode: string): void {
@@ -32,6 +55,10 @@ Scope {
         };
         if (!(mode in prefixes)) {
             console.warn(lc, `Launcher mode "${mode}" does not exist`);
+            return;
+        }
+        if (hasWalker && mode in walkerProviders) {
+            openWalker(walkerProviders[mode]);
             return;
         }
         const screenState = ShellState.forActive();
@@ -119,11 +146,31 @@ Scope {
                 return;
             }
             if (!root.launcherInterrupted && !root.hasFullscreen) {
-                const screenState = ShellState.forActive();
-                screenState.launcher = !screenState.launcher;
+                if (root.hasWalker)
+                    root.openWalker("");
+                else
+                    root.toggleShellLauncher();
             }
             root.launcherInterrupted = false;
         }
+    }
+
+    // The shell's own launcher (wallpapers, schemes, actions), also when Walker is the spotlight
+    // qmllint disable unresolved-type
+    CustomShortcut {
+        // qmllint enable unresolved-type
+        name: "shellLauncher"
+        description: "Toggle the shell launcher"
+        onPressed: {
+            if (!root.hasFullscreen)
+                root.toggleShellLauncher();
+        }
+    }
+
+    Process {
+        running: true
+        command: ["sh", "-c", "command -v walker"]
+        onExited: code => root.hasWalker = code === 0
     }
 
     // qmllint disable unresolved-type
