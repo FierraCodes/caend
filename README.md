@@ -1178,6 +1178,9 @@ then run once:
 ~/.config/quickshell/caelestia/walker/setup.sh
 ```
 
+(For the AUR or Nix package it is `/etc/xdg/quickshell/caelestia/walker/setup.sh`, or under the package's own
+`etc/xdg` prefix.)
+
 It adds a `caend` Walker theme generated from [`walker/caend-walker.css`](walker/caend-walker.css) as a caelestia CLI
 template, so it follows every scheme or wallpaper change, and links [`walker/config.toml`](walker/config.toml) as your
 Walker config if you have none. caend's Hyprland config starts `elephant` and the Walker service at login.
