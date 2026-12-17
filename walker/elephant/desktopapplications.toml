@@ -1,0 +1,22 @@
+# caend defaults for Elephant's app search (Walker's start menu), linked to
+# ~/.config/elephant/desktopapplications.toml by walker/setup.sh. Restart elephant after editing.
+# All options: https://github.com/abenz1267/elephant/tree/master/internal/providers/desktopapplications
+
+# Desktop files (by file name, without .desktop) never shown. Regexps, matched anywhere: anchor them.
+# Helpers, debug tools and dev-tool viewers that packages install as apps; add your own to hide them.
+blacklist = [
+    "^avahi-discover$", "^bssh$", "^bvnc$",                      # avahi
+    "^qv4l2$", "^qvidcap$",                                      # v4l-utils
+    "^lstopo$",                                                  # hwloc
+    "^electron[0-9]*$",                                          # electron runtimes
+    "^(java|jconsole|jshell)-java-",                             # openjdk
+    "^(assistant|designer|linguist|qdbusviewer|pixeltool)$",     # qt tools
+    "^org\\.qt\\.(assistant|designer|linguist|qdbusviewer)",      # qt tools (newer ids)
+    "^(xterm|uxterm)$",                                          # xterm
+    "^(rofi|rofi-theme-selector|fuzzel|wofi)$",                  # other launchers
+    "^foot(client|-server)$",                                    # foot server/client entries
+    "^(yad-icon-browser|yad-settings)$",                         # yad
+    "^(xgps|xgpsspeed)$",                                        # gpsd
+    "^uuctl$",                                                   # uwsm
+    "^cmake-gui$",
+]

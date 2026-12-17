@@ -1189,6 +1189,17 @@ SUPER (or the OS icon in the bar) opens Walker, SUPER+V its clipboard history an
 `caelestia shell launcher toggle <mode>` opens it too, for Niri binds. caend has no launcher of its own any more:
 wallpapers and schemes are picked in Nexus (SUPER+I) > Wallpaper & Style.
 
+#### Hiding apps from Walker
+
+Walker's app search already skips entries marked `NoDisplay`/`Hidden` or meant for other desktops (`OnlyShowIn`).
+`walker/setup.sh` also links [`walker/elephant/desktopapplications.toml`](walker/elephant/desktopapplications.toml)
+as `~/.config/elephant/desktopapplications.toml` (unless you have one), whose `blacklist` hides common helper and
+debug entries (avahi, v4l2, hwloc, Qt tools, Java, ...). To hide another app, either:
+
+- add its desktop file name to that `blacklist` (a regexp, e.g. `"^org\\.example\\.App$"`) and restart `elephant`, or
+- hide it for every launcher with a user override:
+  `sed '/^\[Desktop Entry\]/a NoDisplay=true' /usr/share/applications/<app>.desktop > ~/.local/share/applications/<app>.desktop`
+
 ### My wallpapers aren't showing up in Nexus!
 
 Wallpapers are read from `~/Pictures/Wallpapers` by default. You can change this with `paths.wallpaperDir` in the config.
