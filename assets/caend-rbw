@@ -1,0 +1,78 @@
+#!/bin/sh
+# Unlock rbw (Bitwarden CLI) without typing the master password, see README "rbw"
+#   caend-rbw unlock   at login: makes caend-rbw rbw's pinentry, then unlocks rbw if the password is saved
+#   caend-rbw forget   deletes the saved master password from the GNOME keyring
+# As rbw's pinentry it answers "Master Password" from the keyring. Otherwise it asks with the real pinentry
+# ($CAEND_RBW_PINENTRY, default pinentry) and saves what you type there, so you type it once.
+# A wrong saved password makes rbw ask again, which deletes it and asks you instead.
+
+attrs="service rbw profile ${RBW_PROFILE:-default}"
+
+pinentry() {
+    lines= prompt= desc= err=
+    # rbw sends SETTITLE, SETPROMPT, SETDESC, maybe SETERROR, then GETPIN, and only then reads
+    while IFS= read -r line; do
+        case $line in
+        GETPIN) break ;;
+        SETPROMPT\ *) prompt=${line#SETPROMPT } ;;
+        SETDESC\ *) desc=${line#SETDESC } ;;
+        SETERROR\ *) err=1 ;;
+        esac
+        lines="$lines$line
+"
+    done
+
+    master=
+    # Not for API keys or 2FA codes, and not for entries set to ask for the master password again
+    [ "$prompt" = "Master Password" ] && case $desc in Accessing*) ;; *) master=1 ;; esac
+
+    if [ -n "$master" ]; then
+        if [ -n "$err" ]; then
+            # The last try was wrong: if it was the saved one, it's out of date
+            secret-tool clear $attrs 2> /dev/null
+        elif pw=$(secret-tool lookup $attrs 2> /dev/null) && [ -n "$pw" ]; then
+            # Greeting, one OK per command, then the password (kept percent-encoded, as pinentry sent it)
+            echo OK caend-rbw
+            printf %s "$lines" | while IFS= read -r _; do echo OK; done
+            printf 'D %s\nOK\n' "$pw"
+            exit 0
+        fi
+    fi
+
+    out=$(printf '%sGETPIN\n' "$lines" | "${CAEND_RBW_PINENTRY:-pinentry}" "$@")
+    st=$?
+    if [ -n "$master" ] && [ $st = 0 ]; then
+        pw=$(printf '%s\n' "$out" | sed -n 's/^D //p' | head -n 1)
+        [ -n "$pw" ] && printf %s "$pw" |
+            secret-tool store --label="rbw master password (${RBW_PROFILE:-default})" $attrs 2> /dev/null
+    fi
+    printf '%s\n' "$out"
+    exit $st
+}
+
+case ${1:-} in
+'' | -*) pinentry "$@" ;;
+unlock)
+    command -v rbw > /dev/null || exit 0
+    command -v secret-tool > /dev/null || { echo "secret-tool is missing: sudo pacman -S libsecret" >&2; exit 1; }
+    config=$(rbw config show 2> /dev/null)
+    # Take over only rbw's default pinentry: someone who picked their own keeps it
+    case $config in
+    '' | *'"pinentry": "pinentry"'*)
+        self=$(command -v caend-rbw || readlink -f "$0")
+        rbw config set pinentry "$self" || exit 1
+        ;;
+    esac
+    # Not logged in yet (no email), another pinentry, or nothing saved: rbw would only pop up a prompt at login
+    case $config in '' | *'"email": null'*) exit 0 ;; *'caend-rbw"'*) ;; *) exit 0 ;; esac
+    secret-tool lookup $attrs > /dev/null 2>&1 || exit 0
+    rbw unlocked 2> /dev/null || rbw unlock
+    ;;
+forget)
+    secret-tool clear $attrs
+    ;;
+*)
+    sed -n '2,4s/^# \{0,1\}//p' "$0" >&2
+    exit 1
+    ;;
+esac
