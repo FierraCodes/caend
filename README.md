@@ -182,7 +182,7 @@ From then on, whenever rbw needs the master password (at login, and after it loc
 At login, `caend-rbw unlock` makes `caend-rbw` rbw's pinentry (only if you haven't picked one yourself)
 and unlocks rbw.
 
-- The password is in `/var/lib/caend-rbw/<user>.cred`, encrypted with `systemd-creds` (TPM2 if you have one)
+- The password is in `/var/lib/caend-rbw/<user>.cred`, encrypted with `systemd-creds` (host key plus TPM2 bound to PCR 7, like `caend-keyring`, or the host key alone without a TPM)
   and readable by root only. `pkexec caend-rbw reveal` hands it out after the dialog accepts you, and only
   your own; the dialog asks every time.
 - Changed your master password? rbw refuses the old one and asks you with the real pinentry; run `seal` again.

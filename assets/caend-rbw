@@ -71,8 +71,10 @@ seal)
     [ -n "$pw" ] && [ "$pw" = "$pw2" ] || { echo "The passwords don't match" >&2; exit 1; }
     # 711: you can see that yours exists (so rbw knows to ask for your face), not read it
     install -d -m 711 "$dir"
-    # TPM2 when there is one, else the host key; stdin keeps it off argv
-    printf %s "$pw" | systemd-creds encrypt -q --name="$key-$user" - "$dir/$user.cred.new" &&
+    # Host key plus TPM2 bound to PCR 7 (Secure Boot state) when there is a TPM, else the host key alone;
+    # stdin keeps it off argv
+    if systemd-creds has-tpm2 -q; then with="--with-key=host+tpm2 --tpm2-pcrs=7"; else with=--with-key=host; fi
+    printf %s "$pw" | systemd-creds encrypt -q $with --name="$key-$user" - "$dir/$user.cred.new" &&
         chmod 600 "$dir/$user.cred.new" && mv -f "$dir/$user.cred.new" "$dir/$user.cred" ||
         { rm -f "$dir/$user.cred.new"; exit 1; }
     echo "Sealed. rbw now asks for your face instead of the master password (from your next login, or run: caend-rbw unlock)"
