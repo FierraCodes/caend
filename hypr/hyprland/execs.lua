@@ -5,8 +5,8 @@ hl.on("hyprland.start", function()
     -- Keyring and auth
     hl.exec_cmd("gnome-keyring-daemon --start --components=secrets")
     hl.exec_cmd("/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1")
-    -- rbw: unlock with a face check once the shell's polkit agent is up (README: rbw)
-    hl.exec_cmd("command -v caend-rbw >/dev/null && sleep 5 && caend-rbw unlock")
+    -- rbw: face check instead of the master password, on every password read (README: rbw)
+    hl.exec_cmd("command -v caend-rbw >/dev/null && caend-rbw setup")
 
     -- Folders opened via xdg-open (browser downloads, portals) go to Dolphin, unless the user picked a handler
     hl.exec_cmd("[ -n \"$(xdg-mime query default inode/directory)\" ] || xdg-mime default org.kde.dolphin.desktop inode/directory")
