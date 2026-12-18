@@ -176,18 +176,20 @@ If you use [`rbw`](https://github.com/doyle/rbw) (the Bitwarden CLI), seal your 
 sudo caend-rbw seal     # asks for your master password twice
 ```
 
-From then on, whenever rbw needs the master password (at login, and after it locks itself on its
-`lock_timeout`), the polkit dialog asks for your face instead: press Enter on the empty field to scan
-(see [Face unlock for admin prompts](#face-unlock-for-admin-prompts-optional)), or type your login password.
-At login, `caend-rbw unlock` makes `caend-rbw` rbw's pinentry (only if you haven't picked one yourself)
-and unlocks rbw.
+From then on, every time you read a password with rbw, the polkit dialog asks for your face instead of the
+master password: press Enter on the empty field to scan (see
+[Face unlock for admin prompts](#face-unlock-for-admin-prompts-optional)), or type your login password.
+At login, `caend-rbw setup` makes `caend-rbw` rbw's pinentry (only if you haven't picked one yourself) and
+shortens rbw's `lock_timeout` from its default hour to 10 seconds, so rbw locks again 10 seconds after you last used it.
+Want a longer window? `rbw config set lock_timeout 300` (any value but the default is left alone), then
+`rbw stop-agent`. To use it before your next login, run `caend-rbw setup` once.
 
 - The password is in `/var/lib/caend-rbw/<user>.cred`, encrypted with `systemd-creds` (host key plus TPM2 bound to PCR 7, like `caend-keyring`, or the host key alone without a TPM)
   and readable by root only. `pkexec caend-rbw reveal` hands it out after the dialog accepts you, and only
   your own; the dialog asks every time.
 - Changed your master password? rbw refuses the old one and asks you with the real pinentry; run `seal` again.
-- Only the master password prompt is answered. API keys, 2FA codes and entries that ask for the master password
-  again still go to the real pinentry (`pinentry`, or set `CAEND_RBW_PINENTRY`, e.g. `pinentry-qt`).
+- Only master password prompts are answered (unlocking, and entries set to ask for it again). API keys and
+  2FA codes still go to the real pinentry (`pinentry`, or set `CAEND_RBW_PINENTRY`, e.g. `pinentry-qt`).
 - `sudo caend-rbw forget` deletes the sealed password. To stop using it, pick another pinentry:
   `rbw config set pinentry pinentry-qt` (caend only takes over rbw's default one).
 

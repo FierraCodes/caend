@@ -1,11 +1,14 @@
 #!/bin/sh
 # Unlock rbw (Bitwarden CLI) with your face instead of typing the master password, see README "rbw"
 #   sudo caend-rbw seal     asks for your master password once and seals it, readable by root only
-#   caend-rbw unlock        at login: makes caend-rbw rbw's pinentry, then unlocks rbw (asks for your face)
+#   caend-rbw setup         at login: makes caend-rbw rbw's pinentry and, once sealed, has rbw lock itself
+#                           after $CAEND_RBW_LOCK_TIMEOUT seconds (default 10), so each password read asks
+#   caend-rbw unlock        setup, then unlock rbw now
 #   sudo caend-rbw forget   deletes the sealed password
-# As rbw's pinentry it answers "Master Password" by running `pkexec caend-rbw reveal`: the polkit dialog
-# asks for your face (Enter on the empty field) or login password every time. Anything else, or a refused
-# password, goes to the real pinentry ($CAEND_RBW_PINENTRY, default pinentry).
+# As rbw's pinentry it answers "Master Password" (unlocking, and entries set to ask again) by running
+# `pkexec caend-rbw reveal`: the polkit dialog asks for your face (Enter on the empty field) or login
+# password every time. Anything else, or a refused password, goes to the real pinentry
+# ($CAEND_RBW_PINENTRY, default pinentry).
 
 dir=/var/lib/caend-rbw
 key=caend-rbw
@@ -25,21 +28,15 @@ pinentry() {
 "
     done
 
-    # Only the unlock/login prompt: not API keys or 2FA codes, not entries set to ask again, and not after
-    # the sealed password was refused (changed master password: seal it again)
-    if [ "$prompt" = "Master Password" ] && [ -z "$err" ] && [ -e "$dir/$(id -un).cred" ]; then
-        case $desc in
-        Accessing*) ;;
-        *)
-            if pw=$(pkexec "$self" reveal) && [ -n "$pw" ]; then
-                # Greeting, one OK per command, then the password, percent-encoded as pinentry would
-                echo OK caend-rbw
-                printf %s "$lines" | while IFS= read -r _; do echo OK; done
-                printf 'D %s\nOK\n' "$(printf %s "$pw" | sed 's/%/%25/g')"
-                exit 0
-            fi
-            ;;
-        esac
+    # Only the master password (unlock, login, entries set to ask again): not API keys or 2FA codes, and
+    # not after the sealed password was refused (changed master password: seal it again)
+    if [ "$prompt" = "Master Password" ] && [ -z "$err" ] && [ -e "$dir/$(id -un).cred" ] &&
+        pw=$(pkexec "$self" reveal) && [ -n "$pw" ]; then
+        # Greeting, one OK per command, then the password, percent-encoded as pinentry would
+        echo OK caend-rbw
+        printf %s "$lines" | while IFS= read -r _; do echo OK; done
+        printf 'D %s\nOK\n' "$(printf %s "$pw" | sed 's/%/%25/g')"
+        exit 0
     fi
 
     printf '%sGETPIN\n' "$lines" | exec "${CAEND_RBW_PINENTRY:-pinentry}" "$@"
@@ -77,13 +74,13 @@ seal)
     printf %s "$pw" | systemd-creds encrypt -q $with --name="$key-$user" - "$dir/$user.cred.new" &&
         chmod 600 "$dir/$user.cred.new" && mv -f "$dir/$user.cred.new" "$dir/$user.cred" ||
         { rm -f "$dir/$user.cred.new"; exit 1; }
-    echo "Sealed. rbw now asks for your face instead of the master password (from your next login, or run: caend-rbw unlock)"
+    echo "Sealed. rbw asks for your face instead of the master password from your next login (or now, after running caend-rbw setup as yourself)"
     ;;
 forget)
     asroot forget
     rm -f "$dir/$user.cred"
     ;;
-unlock)
+setup | unlock)
     command -v rbw > /dev/null || exit 0
     config=$(rbw config show 2> /dev/null)
     # Take over only rbw's default pinentry: someone who picked their own keeps it
@@ -93,10 +90,15 @@ unlock)
         config=$(rbw config show 2> /dev/null)
         ;;
     esac
-    # Not logged in yet (no email), another pinentry, or nothing sealed: rbw would only pop up a prompt
+    # Not logged in yet (no email), another pinentry, or nothing sealed: nothing to unlock with a face
     case $config in '' | *'"email": null'*) exit 0 ;; *'caend-rbw"'*) ;; *) exit 0 ;; esac
     [ -e "$dir/$(id -un).cred" ] || exit 0
-    rbw unlocked 2> /dev/null || rbw unlock
+    # Face on every read: swap rbw's default hour-long unlock for a few seconds (a value you set stays).
+    # The agent reads it when it starts, so restart it.
+    case $config in *'"lock_timeout": 3600,'*)
+        rbw config set lock_timeout "${CAEND_RBW_LOCK_TIMEOUT:-10}" && rbw stop-agent 2> /dev/null ;;
+    esac
+    [ "$1" = setup ] || rbw unlocked 2> /dev/null || rbw unlock
     ;;
 *)
     sed -n '2,5s/^# \{0,1\}//p' "$0" >&2
