@@ -8,7 +8,7 @@ Add this to `~/.config/niri/config.kdl`:
 spawn-at-startup "qs" "-c" "caelestia"
 spawn-at-startup "elephant"
 spawn-at-startup "walker" "--gapplication-service"
-spawn-at-startup "caend-rbw" "unlock"
+spawn-sh-at-startup "sleep 5 && caend-rbw unlock"
 
 binds {
     Mod+Space    { spawn "walker"; }

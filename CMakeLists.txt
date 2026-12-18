@@ -82,8 +82,11 @@ if("shell" IN_LIST ENABLE_MODULES)
     install(PROGRAMS assets/caend-face DESTINATION "${CMAKE_INSTALL_BINDIR}")
     # sudo caend-keyring seal/install: a face login unlocks the GNOME keyring from a TPM-sealed password
     install(PROGRAMS assets/caend-keyring DESTINATION "${CMAKE_INSTALL_BINDIR}")
-    # rbw's pinentry: the master password comes from the GNOME keyring, and the session unlocks rbw at login
+    # rbw's pinentry: the sealed master password, released by pkexec after a face/password check (README: rbw)
     install(PROGRAMS assets/caend-rbw DESTINATION "${CMAKE_INSTALL_BINDIR}")
+    set(CAEND_RBW "${CMAKE_INSTALL_FULL_BINDIR}/caend-rbw")
+    configure_file(assets/polkit/org.caend.rbw.policy.in "${CMAKE_BINARY_DIR}/org.caend.rbw.policy" @ONLY)
+    install(FILES "${CMAKE_BINARY_DIR}/org.caend.rbw.policy" DESTINATION "${CMAKE_INSTALL_DATADIR}/polkit-1/actions")
     # Next to the helper (bin/../share/caend/bin), where hypr/hyprland/env.lua finds it from the helper's path
     install(PROGRAMS assets/bin/sudo DESTINATION "${CMAKE_INSTALL_DATADIR}/caend/bin")
     # hidraw access for the mouse battery in the bar's battery popout
