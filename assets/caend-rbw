@@ -2,7 +2,7 @@
 # Unlock rbw (Bitwarden CLI) with your face instead of typing the master password, see README "rbw"
 #   sudo caend-rbw seal     asks for your master password once and seals it, readable by root only
 #   caend-rbw setup         at login: makes caend-rbw rbw's pinentry and, once sealed, has rbw lock itself
-#                           after $CAEND_RBW_LOCK_TIMEOUT seconds (default 10), of not being used, so reads ask again
+#                           after $CAEND_RBW_LOCK_TIMEOUT idle seconds (default 10), so later reads ask again
 #   caend-rbw unlock        setup, then unlock rbw now
 #   sudo caend-rbw forget   deletes the sealed password
 # As rbw's pinentry it answers "Master Password" (unlocking, and entries set to ask again) by running
@@ -93,7 +93,8 @@ setup | unlock)
     # Not logged in yet (no email), another pinentry, or nothing sealed: nothing to unlock with a face
     case $config in '' | *'"email": null'*) exit 0 ;; *'caend-rbw"'*) ;; *) exit 0 ;; esac
     [ -e "$dir/$(id -un).cred" ] || exit 0
-    # Face again after a few idle seconds (reads within that window share one check): swap rbw's default hour-long unlock for a few seconds (a value you set stays).
+    # Face again after a few idle seconds (reads within that window share one check): swap rbw's default
+    # hour-long unlock for that (a value you set stays).
     # The agent reads it when it starts, so restart it.
     case $config in *'"lock_timeout": 3600,'*)
         rbw config set lock_timeout "${CAEND_RBW_LOCK_TIMEOUT:-10}" && rbw stop-agent 2> /dev/null ;;
