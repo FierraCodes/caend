@@ -168,6 +168,29 @@ screen the keyring is unlocked too.
 Logging in with your face instead? See [docs/greeter.md](docs/greeter.md#unlock-the-keyring-with-your-face)
 (`sudo caend-keyring seal`).
 
+### rbw with your face instead of the master password
+
+If you use [`rbw`](https://github.com/doyle/rbw) (the Bitwarden CLI), seal your master password once:
+
+```sh
+sudo caend-rbw seal     # asks for your master password twice
+```
+
+From then on, whenever rbw needs the master password (at login, and after it locks itself on its
+`lock_timeout`), the polkit dialog asks for your face instead: press Enter on the empty field to scan
+(see [Face unlock for admin prompts](#face-unlock-for-admin-prompts-optional)), or type your login password.
+At login, `caend-rbw unlock` makes `caend-rbw` rbw's pinentry (only if you haven't picked one yourself)
+and unlocks rbw.
+
+- The password is in `/var/lib/caend-rbw/<user>.cred`, encrypted with `systemd-creds` (host key plus TPM2 bound to PCR 7, like `caend-keyring`, or the host key alone without a TPM)
+  and readable by root only. `pkexec caend-rbw reveal` hands it out after the dialog accepts you, and only
+  your own; the dialog asks every time.
+- Changed your master password? rbw refuses the old one and asks you with the real pinentry; run `seal` again.
+- Only the master password prompt is answered. API keys, 2FA codes and entries that ask for the master password
+  again still go to the real pinentry (`pinentry`, or set `CAEND_RBW_PINENTRY`, e.g. `pinentry-qt`).
+- `sudo caend-rbw forget` deletes the sealed password. To stop using it, pick another pinentry:
+  `rbw config set pinentry pinentry-qt` (caend only takes over rbw's default one).
+
 ### Face unlock for admin prompts (optional)
 
 The lock screen does face unlock on its own (it ships its own PAM file), but admin prompts
